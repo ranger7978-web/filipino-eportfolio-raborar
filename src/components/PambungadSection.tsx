@@ -1,12 +1,5 @@
 import { useRef } from 'react'
-import {
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-} from 'framer-motion'
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import { AnimatedSignature } from './AnimatedSignature'
 import { LetterpressHeading } from './LetterpressHeading'
 import { ParallaxMarginArt } from './ParallaxMarginArt'
@@ -84,38 +77,9 @@ export function PambungadSection() {
     offset: ['start end', 'end start'],
   })
 
-  // 3-layer scroll-driven depth parallax scoped to Bahagi I
-  const backWashY = useTransform(scrollYProgress, [0, 1], [-26, 26])
-  const midInkY = useTransform(scrollYProgress, [0, 1], [18, -18])
+  // Two-layer Risograph offset scroll parallax scoped to Bahagi I
   const portraitY = useTransform(scrollYProgress, [0, 1], [-8, 8])
-
-  // Restrained desktop hover micro-parallax
-  const rawHoverX = useMotionValue(0)
-  const rawHoverY = useMotionValue(0)
-  const rawRotateX = useMotionValue(0)
-  const rawRotateY = useMotionValue(0)
-  const hoverX = useSpring(rawHoverX, { stiffness: 180, damping: 24 })
-  const hoverY = useSpring(rawHoverY, { stiffness: 180, damping: 24 })
-  const rotateX = useSpring(rawRotateX, { stiffness: 200, damping: 24 })
-  const rotateY = useSpring(rawRotateY, { stiffness: 200, damping: 24 })
-
-  const handleFrontispieceMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (prefersReduced) return
-    const rect = e.currentTarget.getBoundingClientRect()
-    const px = (e.clientX - rect.left) / rect.width - 0.5
-    const py = (e.clientY - rect.top) / rect.height - 0.5
-    rawHoverX.set(px * 7)
-    rawHoverY.set(py * 5)
-    rawRotateY.set(px * 3)
-    rawRotateX.set(-py * 3)
-  }
-
-  const handleFrontispieceLeave = () => {
-    rawHoverX.set(0)
-    rawHoverY.set(0)
-    rawRotateX.set(0)
-    rawRotateY.set(0)
-  }
+  const offsetBlockY = useTransform(scrollYProgress, [0, 1], [14, -14])
 
   return (
     <section
@@ -129,8 +93,8 @@ export function PambungadSection() {
 
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-14">
-          {/* Left 4 Columns: Sticky Editorial Margin with Borderless Author Frontispiece */}
-          <aside className="lg:col-span-4 lg:sticky lg:top-24 lg:self-start">
+          {/* Left 4 Columns: Unclipped Heading Above Sticky Risograph Portrait Column */}
+          <aside className="lg:col-span-4">
             <LetterpressHeading
               id="heading-pambungad"
               numeral="I"
@@ -138,163 +102,92 @@ export function PambungadSection() {
               title="Bahagi I — Pambungad na Liham"
             />
 
-            {/* Borderless Floating Author Frontispiece with 3-Layer Parallax & Bloom Reveal */}
-            <motion.figure
-              initial={
-                prefersReduced
-                  ? false
-                  : { opacity: 0, scale: 0.93, clipPath: 'circle(34% at 50% 48%)' }
-              }
-              whileInView={{
-                opacity: 1,
-                scale: 1,
-                clipPath: 'circle(78% at 50% 50%)',
-              }}
-              viewport={{ once: true, amount: 'some' }}
-              transition={{
-                duration: prefersReduced ? 0 : 0.85,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-              className="mt-6 flex flex-col items-center lg:items-start"
-            >
-              <div
-                onMouseMove={handleFrontispieceMove}
-                onMouseLeave={handleFrontispieceLeave}
-                style={prefersReduced ? undefined : { perspective: 800 }}
-                className="group relative mx-auto w-[250px] sm:w-[290px] lg:mx-0 lg:w-[320px]"
+            {/* Only the portrait & metadata stack stays sticky so heading never clips */}
+            <div className="mt-8 lg:sticky lg:top-28">
+              {/* Risograph Offset Color-Block Author Plate */}
+              <motion.figure
+                initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 'some' }}
+                transition={{ duration: prefersReduced ? 0 : 0.6, ease: [0.22, 1, 0.36, 1] }}
+                className="flex flex-col items-center lg:items-start"
               >
-                {/* Layer 1: Back Pigment Wash (y: [-26, 26]) */}
-                <motion.div
-                  aria-hidden="true"
-                  style={prefersReduced ? undefined : { y: backWashY }}
-                  className="pointer-events-none absolute -inset-6 z-0"
-                >
-                  <div
-                    className="h-full w-full"
-                    style={{
-                      background:
-                        'radial-gradient(ellipse 68% 62% at 60% 58%, rgba(232, 181, 62, 0.22) 0%, rgba(232, 181, 62, 0.08) 46%, transparent 74%), radial-gradient(ellipse 60% 56% at 34% 48%, rgba(30, 111, 92, 0.12) 0%, rgba(30, 111, 92, 0.04) 48%, transparent 76%)',
-                    }}
-                  />
-                </motion.div>
-
-                {/* Layer 2: Mid Ink-Etch Botanical Stems + Whisper-Faint Baybayin Watermark (y: [18, -18]) */}
-                <motion.div
-                  aria-hidden="true"
-                  style={prefersReduced ? undefined : { y: midInkY }}
-                  className="pointer-events-none absolute -inset-4 z-[1] flex items-center justify-between"
-                >
-                  <span
-                    lang="tl"
-                    style={{ writingMode: 'vertical-rl' }}
-                    className="font-baybayin -ml-2 self-center text-lg tracking-[0.22em] text-[#1E6F5C]/[0.16] select-none"
-                  >
-                    ᜋᜌ᜔-ᜀᜃ᜔ᜇ
-                  </span>
-
-                  <svg
-                    viewBox="0 0 280 340"
-                    fill="none"
-                    className="absolute inset-0 h-full w-full overflow-visible opacity-[0.22]"
-                  >
-                    {/* Upper-right fine ink botanical sprig */}
-                    <path
-                      d="M236 122 C 254 96, 266 70, 272 44"
-                      stroke="#1E6F5C"
-                      strokeWidth="1.2"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M256 90 C 274 84, 282 68, 272 56 C 258 62, 252 76, 256 90 Z"
-                      stroke="#1E6F5C"
-                      strokeWidth="1.1"
-                      strokeLinejoin="round"
-                    />
-                    {/* Lower-left fine ink botanical sprig */}
-                    <path
-                      d="M42 232 C 24 252, 12 276, 8 302"
-                      stroke="#9A6B2F"
-                      strokeWidth="1.2"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M22 260 C 6 254, -2 268, 8 280 C 20 276, 26 266, 22 260 Z"
-                      stroke="#9A6B2F"
-                      strokeWidth="1.1"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </motion.div>
-
-                {/* Layer 3: Foreground Borderless Barong Portrait (y: [-8, 8]) */}
-                <motion.div
-                  style={
-                    prefersReduced
-                      ? undefined
-                      : {
-                          y: portraitY,
-                          x: hoverX,
-                          rotateX,
-                          rotateY,
-                          transformStyle: 'preserve-3d',
-                        }
-                  }
-                  className="relative z-10"
-                >
-                  <motion.div
-                    style={prefersReduced ? undefined : { y: hoverY }}
-                    className="relative"
-                  >
-                    <img
-                      src={`${import.meta.env.BASE_URL}art/author-portrait.jpg`}
-                      alt="Pinintang larawan ni Gian Franco P. Raborar suot ang Barong Tagalog na napaliligiran ng mga dahon ng kalamansi at sampaguita"
-                      width={1792}
-                      height={2400}
-                      loading="lazy"
-                      className="art-mask-frontispiece h-auto w-full object-cover object-top mix-blend-multiply"
-                    />
-                    {/* Subtle warm golden afternoon hover sheen */}
-                    <div
+                <div className="group pr-3 pb-3">
+                  <div className="relative w-[250px] sm:w-[275px] lg:w-[295px]">
+                    {/* Solid Kalamansi Emerald Risograph Offset Color Block (+12px right, +12px down) */}
+                    <motion.div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-full opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-                      style={{
-                        background:
-                          'radial-gradient(circle at 65% 32%, rgba(232, 181, 62, 0.14) 0%, transparent 58%)',
-                      }}
-                    />
-                  </motion.div>
-                </motion.div>
-              </div>
+                      style={prefersReduced ? undefined : { y: offsetBlockY }}
+                      className="pointer-events-none absolute inset-0 translate-x-3 translate-y-3 bg-[#1E6F5C]"
+                    >
+                      {/* Subtle halftone dot screen texture */}
+                      <div
+                        className="absolute inset-0"
+                        style={{
+                          backgroundImage:
+                            'radial-gradient(circle, rgba(251, 247, 238, 0.16) 1px, transparent 1.4px)',
+                          backgroundSize: '7px 7px',
+                        }}
+                      />
+                      {/* Thin Mangga Ochre inner archival rule */}
+                      <div className="absolute inset-2 border border-[#E8B53E]/50" />
+                    </motion.div>
 
-              <figcaption className="mt-2 w-full text-center font-sans text-[10px] font-semibold tracking-[0.2em] whitespace-nowrap text-[#26211E]/70 uppercase sm:text-[11px] lg:max-w-[320px]">
-                Gian Franco P. Raborar · May-akda
-              </figcaption>
-            </motion.figure>
+                    {/* Crisp Un-Faded Rectangular Portrait Plate */}
+                    <motion.div
+                      style={prefersReduced ? undefined : { y: portraitY }}
+                      className="relative z-10"
+                    >
+                      <div
+                        className={`aspect-[4/5] w-full overflow-hidden border-[1.5px] border-[#26211E] bg-[#F6EFE2] ${
+                          prefersReduced
+                            ? ''
+                            : 'transition-transform duration-300 group-hover:-translate-x-[3px] group-hover:-translate-y-[3px]'
+                        }`}
+                      >
+                        <img
+                          src={`${import.meta.env.BASE_URL}art/author-portrait.jpg`}
+                          alt="Pinintang larawan ni Gian Franco P. Raborar suot ang Barong Tagalog na napaliligiran ng mga dahon ng kalamansi at sampaguita"
+                          width={1792}
+                          height={2400}
+                          loading="lazy"
+                          className="h-full w-full object-cover object-top"
+                        />
+                      </div>
+                    </motion.div>
+                  </div>
+                </div>
 
-            <div className="my-5 h-[1px] w-full bg-[#26211E]/20" aria-hidden="true" />
+                <figcaption className="mt-3 text-center font-sans text-[10px] font-semibold tracking-[0.18em] whitespace-nowrap text-[#26211E]/75 uppercase sm:text-[11px] lg:w-[295px]">
+                  Gian Franco P. Raborar · May-akda
+                </figcaption>
+              </motion.figure>
 
-            <address className="font-serif not-italic text-[15px] leading-[1.65] text-[#26211E]">
-              <strong className="font-semibold text-[#165344]">
-                G. Jose Martin P. Bongao
-              </strong>
-              <br />
-              Guro, Filipino sa Piling Larang (Akademik)
-              <br />
-              Bicol Regional Science High School
-              <br />
-              Tuburan, Lungsod ng Ligao, Albay
-            </address>
+              <div className="my-5 h-[1px] w-full bg-[#26211E]/20" aria-hidden="true" />
 
-            <figure className="mt-5 hidden lg:block">
-              <img
-                src={`${import.meta.env.BASE_URL}art/vignette-bicol.jpg`}
-                alt="Ilustrasyong Filipiniana ng Bulkang Mayon, mga puno ng niyog, nakabukas na kuwaderno, at pluma"
-                width={2048}
-                height={2048}
-                loading="lazy"
-                className="art-mask-vignette w-32 opacity-85 mix-blend-multiply"
-              />
-            </figure>
+              <address className="font-serif not-italic text-[15px] leading-[1.65] text-[#26211E]">
+                <strong className="font-semibold text-[#165344]">
+                  G. Jose Martin P. Bongao
+                </strong>
+                <br />
+                Guro, Filipino sa Piling Larang (Akademik)
+                <br />
+                Bicol Regional Science High School
+                <br />
+                Tuburan, Lungsod ng Ligao, Albay
+              </address>
+
+              <figure className="mt-5 hidden lg:block">
+                <img
+                  src={`${import.meta.env.BASE_URL}art/vignette-bicol.jpg`}
+                  alt="Ilustrasyong Filipiniana ng Bulkang Mayon, mga puno ng niyog, nakabukas na kuwaderno, at pluma"
+                  width={2048}
+                  height={2048}
+                  loading="lazy"
+                  className="art-mask-vignette w-32 opacity-85 mix-blend-multiply"
+                />
+              </figure>
+            </div>
           </aside>
 
           {/* Right 8 Columns: Unboxed Formal Letter Spread */}

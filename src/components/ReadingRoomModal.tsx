@@ -273,10 +273,10 @@ export function ReadingRoomModal({
                 type="button"
                 onClick={goPrev}
                 aria-label={`Nakaraang sulatin: Blg. ${prevOutput.numberLabel} — ${prevOutput.title}`}
-                className="group relative inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#FBF7EE]/15 bg-[#FBF7EE]/10 text-[#FBF7EE]/85 backdrop-blur-sm transition-all hover:border-[#E8B53E]/50 hover:bg-[#FBF7EE]/20 hover:text-[#FBF7EE]"
+                className="group relative inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border border-[#FBF7EE]/25 bg-[#FBF7EE]/14 text-[#FBF7EE] backdrop-blur-sm transition-all hover:border-[#E8B53E]/70 hover:bg-[#FBF7EE]/24"
               >
                 <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-                <span className="pointer-events-none absolute left-full ml-3 hidden max-w-[180px] truncate rounded-full border border-[#FBF7EE]/15 bg-[#161311]/90 px-3 py-1 font-serif text-xs whitespace-nowrap text-[#FBF7EE] opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 lg:block">
+                <span className="pointer-events-none absolute left-full ml-3 hidden max-w-[180px] truncate rounded-full border border-[#FBF7EE]/20 bg-[#161311]/92 px-3 py-1 font-serif text-xs whitespace-nowrap text-[#FBF7EE] opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 lg:block">
                   Blg. {prevOutput.numberLabel} · {prevOutput.title}
                 </span>
               </button>
@@ -289,10 +289,10 @@ export function ReadingRoomModal({
                 type="button"
                 onClick={goNext}
                 aria-label={`Susunod na sulatin: Blg. ${nextOutput.numberLabel} — ${nextOutput.title}`}
-                className="group relative inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#FBF7EE]/15 bg-[#FBF7EE]/10 text-[#FBF7EE]/85 backdrop-blur-sm transition-all hover:border-[#E8B53E]/50 hover:bg-[#FBF7EE]/20 hover:text-[#FBF7EE]"
+                className="group relative inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border border-[#FBF7EE]/25 bg-[#FBF7EE]/14 text-[#FBF7EE] backdrop-blur-sm transition-all hover:border-[#E8B53E]/70 hover:bg-[#FBF7EE]/24"
               >
                 <ChevronRight className="h-5 w-5" aria-hidden="true" />
-                <span className="pointer-events-none absolute right-full mr-3 hidden max-w-[180px] truncate rounded-full border border-[#FBF7EE]/15 bg-[#161311]/90 px-3 py-1 font-serif text-xs whitespace-nowrap text-[#FBF7EE] opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 lg:block">
+                <span className="pointer-events-none absolute right-full mr-3 hidden max-w-[180px] truncate rounded-full border border-[#FBF7EE]/20 bg-[#161311]/92 px-3 py-1 font-serif text-xs whitespace-nowrap text-[#FBF7EE] opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 lg:block">
                   Blg. {nextOutput.numberLabel} · {nextOutput.title}
                 </span>
               </button>

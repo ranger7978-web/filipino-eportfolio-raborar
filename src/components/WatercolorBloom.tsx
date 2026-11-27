@@ -44,9 +44,9 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
   const baseId = useId().replace(/:/g, '')
   const palette = getCategoryPalette(category)
 
-  const filterId = `${baseId}-wc-filter`
-  const glowFilterId = `${baseId}-wc-glow`
-  const splatterFilterId = `${baseId}-wc-splatter`
+  const filterId = `watercolor-edge-${baseId}`
+  const glowFilterId = `watercolor-glow-${baseId}`
+  const splatterFilterId = `watercolor-splatter-${baseId}`
   const gradIds = [
     `${baseId}-g1`,
     `${baseId}-g2`,
@@ -64,27 +64,29 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 top-16 bottom-12 z-0 flex items-center justify-center overflow-hidden sm:top-20 sm:bottom-8"
+      className="pointer-events-none fixed inset-0 z-0 flex h-screen w-screen items-center justify-center overflow-visible"
     >
       <motion.div
-        initial={prefersReduced ? false : { opacity: 0, scale: 0.72 }}
-        animate={{ opacity: 1, scale: 1 }}
+        style={{ transformOrigin: 'center center' }}
+        initial={prefersReduced ? false : { scale: 0.22, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
         transition={
           prefersReduced
             ? { duration: 0 }
-            : { duration: 0.7, ease: [0.22, 1, 0.36, 1] }
+            : { duration: 0.9, ease: [0.22, 1, 0.36, 1] }
         }
-        className="flex w-[128vw] max-w-[980px] shrink-0 items-center justify-center"
+        className="flex w-[142vw] max-w-[1100px] shrink-0 items-center justify-center overflow-visible"
       >
         <motion.svg
-          viewBox="0 0 1120 800"
+          viewBox="0 0 1120 840"
           className="h-auto w-full overflow-visible"
+          style={{ transformOrigin: 'center center' }}
           animate={
             prefersReduced
               ? undefined
               : {
                   scale: [1, 1.022, 0.99, 1],
-                  rotate: [0, 0.7, -0.5, 0],
+                  rotate: [0, 0.6, -0.4, 0],
                 }
           }
           transition={
@@ -98,7 +100,8 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
           }
         >
           <defs>
-            <filter id={filterId} x="-25%" y="-25%" width="150%" height="150%">
+            {/* Expanded filter bounds so turbulence & blur never hit a clip edge */}
+            <filter id={filterId} x="-50%" y="-50%" width="200%" height="200%">
               <feTurbulence
                 type="fractalNoise"
                 baseFrequency="0.014"
@@ -114,28 +117,28 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
                 yChannelSelector="G"
                 result="displaced"
               />
-              <feGaussianBlur in="displaced" stdDeviation="9" />
+              <feGaussianBlur in="displaced" stdDeviation="10" />
             </filter>
 
-            <filter id={glowFilterId} x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="16" />
+            <filter id={glowFilterId} x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="20" />
             </filter>
 
-            <filter id={splatterFilterId} x="-20%" y="-20%" width="140%" height="140%">
+            <filter id={splatterFilterId} x="-50%" y="-50%" width="200%" height="200%">
               <feGaussianBlur stdDeviation="0.7" />
             </filter>
 
-            {/* Wash 1: Upper-left vibrant primary wash + capillary rim */}
-            <radialGradient id={gradIds[0]} cx="42%" cy="44%" r="55%">
+            {/* Center-radiating washes overlapping behind the sheet center (560, 420) */}
+            <radialGradient id={gradIds[0]} cx="54%" cy="54%" r="54%">
               <motion.stop
                 offset="0%"
-                stopOpacity="0.68"
+                stopOpacity="0.72"
                 animate={{ stopColor: palette.highlight }}
                 transition={colorTransition}
               />
               <motion.stop
                 offset="44%"
-                stopOpacity="0.82"
+                stopOpacity="0.84"
                 animate={{ stopColor: palette.primary }}
                 transition={colorTransition}
               />
@@ -147,7 +150,7 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
               />
               <motion.stop
                 offset="86%"
-                stopOpacity="0.34"
+                stopOpacity="0.30"
                 animate={{ stopColor: palette.tertiary }}
                 transition={colorTransition}
               />
@@ -159,29 +162,28 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
               />
             </radialGradient>
 
-            {/* Wash 2: Upper-right luminous gold/ochre bloom */}
-            <radialGradient id={gradIds[1]} cx="56%" cy="42%" r="54%">
+            <radialGradient id={gradIds[1]} cx="44%" cy="54%" r="54%">
               <motion.stop
                 offset="0%"
-                stopOpacity="0.65"
+                stopOpacity="0.68"
                 animate={{ stopColor: palette.secondary }}
                 transition={colorTransition}
               />
               <motion.stop
                 offset="46%"
-                stopOpacity="0.78"
+                stopOpacity="0.80"
                 animate={{ stopColor: palette.secondary }}
                 transition={colorTransition}
               />
               <motion.stop
                 offset="72%"
-                stopOpacity="0.86"
+                stopOpacity="0.88"
                 animate={{ stopColor: palette.secondary }}
                 transition={colorTransition}
               />
               <motion.stop
                 offset="88%"
-                stopOpacity="0.28"
+                stopOpacity="0.26"
                 animate={{ stopColor: palette.tertiary }}
                 transition={colorTransition}
               />
@@ -193,17 +195,16 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
               />
             </radialGradient>
 
-            {/* Wash 3: Lower-left soft luminous mist */}
-            <radialGradient id={gradIds[2]} cx="44%" cy="54%" r="54%">
+            <radialGradient id={gradIds[2]} cx="54%" cy="44%" r="54%">
               <motion.stop
                 offset="0%"
-                stopOpacity="0.54"
+                stopOpacity="0.58"
                 animate={{ stopColor: palette.tertiary }}
                 transition={colorTransition}
               />
               <motion.stop
                 offset="52%"
-                stopOpacity="0.72"
+                stopOpacity="0.74"
                 animate={{ stopColor: palette.highlight }}
                 transition={colorTransition}
               />
@@ -221,17 +222,16 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
               />
             </radialGradient>
 
-            {/* Wash 4: Lower-right perimeter bloom */}
-            <radialGradient id={gradIds[3]} cx="54%" cy="56%" r="54%">
+            <radialGradient id={gradIds[3]} cx="46%" cy="44%" r="54%">
               <motion.stop
                 offset="0%"
-                stopOpacity="0.60"
+                stopOpacity="0.64"
                 animate={{ stopColor: palette.highlight }}
                 transition={colorTransition}
               />
               <motion.stop
                 offset="52%"
-                stopOpacity="0.76"
+                stopOpacity="0.78"
                 animate={{ stopColor: palette.secondary }}
                 transition={colorTransition}
               />
@@ -249,17 +249,16 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
               />
             </radialGradient>
 
-            {/* Wash 5: Backlit ambient halo */}
             <radialGradient id={gradIds[4]} cx="50%" cy="50%" r="52%">
               <motion.stop
                 offset="0%"
-                stopOpacity="0.40"
+                stopOpacity="0.48"
                 animate={{ stopColor: palette.tertiary }}
                 transition={colorTransition}
               />
               <motion.stop
                 offset="62%"
-                stopOpacity="0.58"
+                stopOpacity="0.60"
                 animate={{ stopColor: palette.secondary }}
                 transition={colorTransition}
               />
@@ -271,17 +270,16 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
               />
             </radialGradient>
 
-            {/* Inner screen-blended backlit glow clouds */}
             <radialGradient id={gradIds[5]} cx="50%" cy="50%" r="50%">
               <motion.stop
                 offset="0%"
-                stopOpacity="0.58"
+                stopOpacity="0.56"
                 animate={{ stopColor: palette.highlight }}
                 transition={colorTransition}
               />
               <motion.stop
                 offset="60%"
-                stopOpacity="0.28"
+                stopOpacity="0.26"
                 animate={{ stopColor: palette.primary }}
                 transition={colorTransition}
               />
@@ -296,7 +294,7 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
             <radialGradient id={gradIds[6]} cx="50%" cy="50%" r="50%">
               <motion.stop
                 offset="0%"
-                stopOpacity="0.55"
+                stopOpacity="0.54"
                 animate={{ stopColor: palette.secondary }}
                 transition={colorTransition}
               />
@@ -315,70 +313,107 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
             </radialGradient>
           </defs>
 
-          {/* Backlit pigment clouds fanning wide behind the Gallery-Fit sheet */}
+          {/* Center-anchored washes blooming symmetrically out past top, bottom, left, right of sheet */}
           <g filter={`url(#${filterId})`}>
+            {/* Center-upper-left primary plume */}
             <path
-              d="M95 275 C 40 140, 220 55, 405 105 C 535 140, 505 315, 405 410 C 295 510, 115 470, 95 275 Z"
+              d="M210 280 C 170 155, 325 70, 505 110 C 630 140, 625 320, 560 420 C 460 490, 240 430, 210 280 Z"
               fill={`url(#${gradIds[0]})`}
             />
+            {/* Center-upper-right gold/ochre plume */}
             <path
-              d="M645 125 C 780 50, 1005 120, 1030 290 C 1050 450, 905 560, 740 500 C 600 455, 570 205, 645 125 Z"
+              d="M520 140 C 660 65, 895 130, 915 290 C 930 430, 770 495, 580 450 C 480 415, 455 210, 520 140 Z"
               fill={`url(#${gradIds[1]})`}
             />
+            {/* Center-lower-left mist plume */}
             <path
-              d="M115 495 C 180 395, 385 415, 455 530 C 515 630, 415 750, 235 715 C 100 690, 60 575, 115 495 Z"
+              d="M205 470 C 260 365, 465 370, 555 445 C 625 540, 525 745, 335 720 C 195 700, 155 565, 205 470 Z"
               fill={`url(#${gradIds[2]})`}
             />
+            {/* Center-lower-right perimeter plume */}
             <path
-              d="M625 480 C 745 405, 955 435, 995 570 C 1025 685, 860 760, 700 720 C 570 685, 545 535, 625 480 Z"
+              d="M545 435 C 685 375, 895 420, 920 565 C 940 695, 765 765, 600 715 C 485 675, 465 505, 545 435 Z"
               fill={`url(#${gradIds[3]})`}
             />
+            {/* Central radiant corona behind paper */}
             <path
-              d="M275 170 C 445 75, 725 90, 845 225 C 960 360, 905 590, 705 655 C 495 720, 235 620, 195 420 C 170 290, 195 215, 275 170 Z"
+              d="M320 185 C 480 85, 710 105, 810 245 C 905 380, 845 605, 650 660 C 445 720, 265 600, 245 415 C 230 295, 260 225, 320 185 Z"
               fill={`url(#${gradIds[4]})`}
             />
           </g>
 
-          {/* Luminous screen-blended inner glow layers */}
+          {/* Luminous screen-blended inner glow layers centered behind paper */}
           <g
             filter={`url(#${glowFilterId})`}
             style={{ mixBlendMode: 'screen' }}
           >
-            <ellipse cx="235" cy="260" rx="185" ry="160" fill={`url(#${gradIds[5]})`} />
-            <ellipse cx="890" cy="315" rx="195" ry="175" fill={`url(#${gradIds[6]})`} />
-            <ellipse cx="255" cy="580" rx="175" ry="150" fill={`url(#${gradIds[6]})`} />
-            <ellipse cx="875" cy="595" rx="185" ry="155" fill={`url(#${gradIds[5]})`} />
+            <ellipse cx="410" cy="300" rx="220" ry="185" fill={`url(#${gradIds[5]})`} />
+            <ellipse cx="725" cy="335" rx="220" ry="190" fill={`url(#${gradIds[6]})`} />
+            <ellipse cx="420" cy="545" rx="210" ry="175" fill={`url(#${gradIds[6]})`} />
+            <ellipse cx="710" cy="555" rx="215" ry="175" fill={`url(#${gradIds[5]})`} />
           </g>
 
-          {/* Self-drawing botanical ink linework tucked safely inside sheet corner stage (never reaching header) */}
+          {/* Self-drawing botanical ink linework unfurling outward from behind sheet corners */}
           <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-            {/* Upper-left sheet corner kalamansi sprig */}
+            {/* Upper-left corner kalamansi sprig emerging from behind sheet */}
             <motion.path
-              d="M250 265 C 215 235, 182 200, 148 158"
+              d="M360 295 C 300 250, 240 205, 190 155"
               stroke="#E8B53E"
-              strokeOpacity="0.68"
+              strokeOpacity="0.7"
               strokeWidth="1.6"
               initial={prefersReduced ? false : { pathLength: 0, opacity: 0 }}
               animate={{ pathLength: 1, opacity: 1 }}
-              transition={{ duration: prefersReduced ? 0 : 0.85, ease: [0.22, 1, 0.36, 1] }}
+              transition={{
+                duration: prefersReduced ? 0 : 0.85,
+                delay: prefersReduced ? 0 : 0.12,
+                ease: [0.22, 1, 0.36, 1],
+              }}
             />
             <motion.path
-              d="M198 220 C 162 214, 142 190, 152 170 C 176 174, 196 196, 198 220 Z"
+              d="M252 214 C 216 208, 196 184, 206 164 C 230 168, 250 190, 252 214 Z"
               stroke="#F6EFE2"
-              strokeOpacity="0.52"
+              strokeOpacity="0.54"
               strokeWidth="1.25"
               initial={prefersReduced ? false : { pathLength: 0, opacity: 0 }}
               animate={{ pathLength: 1, opacity: 1 }}
               transition={{
                 duration: prefersReduced ? 0 : 0.7,
-                delay: prefersReduced ? 0 : 0.18,
+                delay: prefersReduced ? 0 : 0.25,
                 ease: 'easeOut',
               }}
             />
             <motion.path
-              d="M178 196 C 194 166, 222 156, 236 168 C 224 190, 200 202, 178 196 Z"
+              d="M232 190 C 248 160, 276 150, 290 162 C 278 184, 254 196, 232 190 Z"
               stroke="#E8B53E"
-              strokeOpacity="0.6"
+              strokeOpacity="0.62"
+              strokeWidth="1.25"
+              initial={prefersReduced ? false : { pathLength: 0, opacity: 0 }}
+              animate={{ pathLength: 1, opacity: 1 }}
+              transition={{
+                duration: prefersReduced ? 0 : 0.7,
+                delay: prefersReduced ? 0 : 0.34,
+                ease: 'easeOut',
+              }}
+            />
+
+            {/* Lower-right corner kalamansi sprig emerging from behind sheet */}
+            <motion.path
+              d="M760 545 C 820 590, 880 635, 932 688"
+              stroke="#E8B53E"
+              strokeOpacity="0.7"
+              strokeWidth="1.6"
+              initial={prefersReduced ? false : { pathLength: 0, opacity: 0 }}
+              animate={{ pathLength: 1, opacity: 1 }}
+              transition={{
+                duration: prefersReduced ? 0 : 0.85,
+                delay: prefersReduced ? 0 : 0.16,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+            />
+            <motion.path
+              d="M866 626 C 902 632, 924 658, 912 678 C 888 674, 868 650, 866 626 Z"
+              stroke="#F6EFE2"
+              strokeOpacity="0.54"
               strokeWidth="1.25"
               initial={prefersReduced ? false : { pathLength: 0, opacity: 0 }}
               animate={{ pathLength: 1, opacity: 1 }}
@@ -388,44 +423,16 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
                 ease: 'easeOut',
               }}
             />
-
-            {/* Lower-right sheet corner kalamansi sprig */}
             <motion.path
-              d="M865 545 C 902 575, 938 612, 974 658"
+              d="M888 654 C 872 684, 842 694, 828 680 C 840 656, 866 646, 888 654 Z"
               stroke="#E8B53E"
-              strokeOpacity="0.68"
-              strokeWidth="1.6"
-              initial={prefersReduced ? false : { pathLength: 0, opacity: 0 }}
-              animate={{ pathLength: 1, opacity: 1 }}
-              transition={{
-                duration: prefersReduced ? 0 : 0.85,
-                delay: prefersReduced ? 0 : 0.08,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-            />
-            <motion.path
-              d="M916 590 C 952 596, 974 622, 962 642 C 938 638, 918 614, 916 590 Z"
-              stroke="#F6EFE2"
-              strokeOpacity="0.52"
+              strokeOpacity="0.62"
               strokeWidth="1.25"
               initial={prefersReduced ? false : { pathLength: 0, opacity: 0 }}
               animate={{ pathLength: 1, opacity: 1 }}
               transition={{
                 duration: prefersReduced ? 0 : 0.7,
-                delay: prefersReduced ? 0 : 0.24,
-                ease: 'easeOut',
-              }}
-            />
-            <motion.path
-              d="M938 618 C 922 648, 892 658, 878 644 C 890 620, 916 610, 938 618 Z"
-              stroke="#E8B53E"
-              strokeOpacity="0.6"
-              strokeWidth="1.25"
-              initial={prefersReduced ? false : { pathLength: 0, opacity: 0 }}
-              animate={{ pathLength: 1, opacity: 1 }}
-              transition={{
-                duration: prefersReduced ? 0 : 0.7,
-                delay: prefersReduced ? 0 : 0.32,
+                delay: prefersReduced ? 0 : 0.36,
                 ease: 'easeOut',
               }}
             />
@@ -434,23 +441,23 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
           {/* Orbiting ink flecks & pigment droplets */}
           <g filter={`url(#${splatterFilterId})`}>
             <motion.circle
-              cx="148"
-              cy="144"
+              cx="194"
+              cy="142"
               r="5"
               fillOpacity="0.68"
               animate={{ fill: palette.secondary }}
               transition={colorTransition}
             />
             <motion.circle
-              cx="120"
-              cy="182"
+              cx="168"
+              cy="180"
               r="2.6"
               fillOpacity="0.72"
               animate={{ fill: palette.highlight }}
               transition={colorTransition}
             />
             <motion.circle
-              cx="942"
+              cx="902"
               cy="208"
               r="5"
               fillOpacity="0.62"
@@ -458,7 +465,7 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
               transition={colorTransition}
             />
             <motion.circle
-              cx="972"
+              cx="932"
               cy="242"
               r="2.5"
               fillOpacity="0.65"
@@ -466,32 +473,32 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
               transition={colorTransition}
             />
             <motion.circle
-              cx="162"
-              cy="610"
+              cx="212"
+              cy="632"
               r="4.5"
               fillOpacity="0.6"
               animate={{ fill: palette.highlight }}
               transition={colorTransition}
             />
             <motion.circle
-              cx="192"
-              cy="636"
+              cx="242"
+              cy="658"
               r="2.4"
               fillOpacity="0.68"
               animate={{ fill: palette.secondary }}
               transition={colorTransition}
             />
             <motion.circle
-              cx="962"
-              cy="606"
+              cx="922"
+              cy="626"
               r="4.6"
               fillOpacity="0.64"
               animate={{ fill: palette.secondary }}
               transition={colorTransition}
             />
             <motion.circle
-              cx="910"
-              cy="672"
+              cx="870"
+              cy="696"
               r="2.8"
               fillOpacity="0.64"
               animate={{ fill: palette.highlight }}
