@@ -6,6 +6,7 @@ import { PdfCanvasViewer } from './PdfCanvasViewer'
 import { PendingStampGraphic } from './PendingStampGraphic'
 import { ScoreStamp } from './ScoreStamp'
 import { WatercolorBloom } from './WatercolorBloom'
+import { getOutputPdfUrl, prefetchPdf } from '../utils/pdfCache'
 
 interface ReadingRoomModalProps {
   activeOutput: PortfolioOutput | null
@@ -62,9 +63,19 @@ export function ReadingRoomModal({
       ? visibleOutputs[currentIndex + 1]
       : null
 
-  const pdfPath = activeOutput
-    ? `${import.meta.env.BASE_URL}docs/${activeOutput.slug}.pdf`
-    : ''
+  const pdfPath = activeOutput ? getOutputPdfUrl(activeOutput.slug) : ''
+
+  // Silently prefetch adjacent available PDFs once the active PDF finishes rendering
+  useEffect(() => {
+    if (!activeOutput?.pdfAvailable || !isPdfRendered) return
+
+    if (prevOutput?.pdfAvailable) {
+      prefetchPdf(getOutputPdfUrl(prevOutput.slug))
+    }
+    if (nextOutput?.pdfAvailable) {
+      prefetchPdf(getOutputPdfUrl(nextOutput.slug))
+    }
+  }, [activeOutput, isPdfRendered, prevOutput, nextOutput])
 
   const closeStage = useCallback(() => {
     const dialog = dialogRef.current

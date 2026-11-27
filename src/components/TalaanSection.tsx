@@ -11,6 +11,7 @@ import {
 import { LetterpressHeading } from './LetterpressHeading'
 import { ParallaxMarginArt } from './ParallaxMarginArt'
 import { ScoreStamp } from './ScoreStamp'
+import { getOutputPdfUrl, prefetchPdf } from '../utils/pdfCache'
 
 type CategoryFilter = 'Lahat' | OutputCategory
 type StatusFilter = 'all' | 'graded'
@@ -200,6 +201,9 @@ export function TalaanSection({ onOpenOutput, readIds }: TalaanSectionProps) {
 
   const renderOutputRow = (item: PortfolioOutput, idx: number) => {
     const isRead = readIds.has(item.id)
+    const handlePrefetch = item.pdfAvailable
+      ? () => prefetchPdf(getOutputPdfUrl(item.slug))
+      : undefined
     return (
       <motion.li
         key={item.id}
@@ -207,7 +211,12 @@ export function TalaanSection({ onOpenOutput, readIds }: TalaanSectionProps) {
         animate={{ opacity: 1 }}
         transition={{ duration: 0.18, ease: 'easeOut' }}
       >
-        <article className="group relative grid grid-cols-1 items-baseline gap-4 overflow-hidden py-6 md:grid-cols-12 md:gap-6 md:px-2">
+        <article
+          onMouseEnter={handlePrefetch}
+          onFocus={handlePrefetch}
+          onTouchStart={handlePrefetch}
+          className="group relative grid grid-cols-1 items-baseline gap-4 overflow-hidden py-6 md:grid-cols-12 md:gap-6 md:px-2"
+        >
           {/* Tactile Watercolor Brush-Stroke Hover Wash */}
           <span
             aria-hidden="true"

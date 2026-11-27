@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { MotionConfig } from 'framer-motion'
 import { ColophonFooter } from './components/ColophonFooter'
 import { HeroMasthead } from './components/HeroMasthead'
@@ -12,6 +12,7 @@ import { StickyChapterNav } from './components/StickyChapterNav'
 import { TalaanSection } from './components/TalaanSection'
 import { TintaBookmark } from './components/TintaBookmark'
 import { PORTFOLIO_OUTPUTS, type PortfolioOutput } from './data/outputs'
+import { warmPdfWorker } from './utils/pdfCache'
 
 const READ_STORAGE_KEY = 'filipino-eportfolio:read-ids'
 
@@ -33,6 +34,21 @@ export function App() {
   const [activeOutput, setActiveOutput] = useState<PortfolioOutput | null>(null)
   const [modalList, setModalList] = useState<PortfolioOutput[]>(PORTFOLIO_OUTPUTS)
   const [readIds, setReadIds] = useState<Set<number>>(() => loadReadIds())
+
+  useEffect(() => {
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => number
+      cancelIdleCallback?: (id: number) => void
+    }
+    if (typeof win.requestIdleCallback === 'function') {
+      const idleId = win.requestIdleCallback(() => warmPdfWorker(), {
+        timeout: 1500,
+      })
+      return () => win.cancelIdleCallback?.(idleId)
+    }
+    const timeoutId = window.setTimeout(() => warmPdfWorker(), 1500)
+    return () => window.clearTimeout(timeoutId)
+  }, [])
 
   const markAsRead = useCallback((id: number) => {
     setReadIds((prev) => {

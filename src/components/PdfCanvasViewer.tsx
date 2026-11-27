@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import * as pdfjsLib from 'pdfjs-dist'
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { ExternalLink, Loader2 } from 'lucide-react'
+import { getPdfArrayBuffer, PDF_WORKER_URL } from '../utils/pdfCache'
 import { resolvePdfUrl } from '../utils/pdfUrl'
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
+pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_WORKER_URL
 
 const LOAD_TIMEOUT_MS = 12_000
 const RENDER_TARGET_WIDTH = 840
@@ -231,13 +231,12 @@ export function PdfCanvasViewer({
 
   useEffect(() => {
     let cancelled = false
-
-    const loadingTask = pdfjsLib.getDocument({ url: resolvedUrl })
+    let loadingTask: ReturnType<typeof pdfjsLib.getDocument> | null = null
 
     const timeoutId = window.setTimeout(() => {
       if (cancelled) return
       cancelled = true
-      void loadingTask.destroy()
+      void loadingTask?.destroy()
       setLoadState({
         resolvedUrl,
         pdfDoc: null,
@@ -247,11 +246,17 @@ export function PdfCanvasViewer({
       callbacksRef.current.onLoadError?.()
     }, LOAD_TIMEOUT_MS)
 
-    loadingTask.promise
+    getPdfArrayBuffer(resolvedUrl)
+      .then((buffer) => {
+        if (cancelled) return null
+        loadingTask = pdfjsLib.getDocument({ data: buffer.slice(0) })
+        return loadingTask.promise
+      })
       .then((doc) => {
         window.clearTimeout(timeoutId)
+        if (!doc) return
         if (cancelled) {
-          void loadingTask.destroy()
+          void loadingTask?.destroy()
           return
         }
         setLoadState({
@@ -278,7 +283,7 @@ export function PdfCanvasViewer({
     return () => {
       cancelled = true
       window.clearTimeout(timeoutId)
-      void loadingTask.destroy()
+      void loadingTask?.destroy()
     }
   }, [resolvedUrl])
 
