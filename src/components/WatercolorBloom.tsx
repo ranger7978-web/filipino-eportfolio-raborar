@@ -64,17 +64,17 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center overflow-hidden"
+      className="pointer-events-none fixed inset-x-0 top-16 bottom-12 z-0 flex items-center justify-center overflow-hidden sm:top-20 sm:bottom-8"
     >
       <motion.div
-        initial={prefersReduced ? false : { opacity: 0, scale: 0.94 }}
+        initial={prefersReduced ? false : { opacity: 0, scale: 0.72 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={
           prefersReduced
             ? { duration: 0 }
-            : { duration: 0.55, ease: [0.22, 1, 0.36, 1] }
+            : { duration: 0.7, ease: [0.22, 1, 0.36, 1] }
         }
-        className="flex w-[138vw] max-w-[1120px] shrink-0 items-center justify-center"
+        className="flex w-[128vw] max-w-[980px] shrink-0 items-center justify-center"
       >
         <motion.svg
           viewBox="0 0 1120 800"
@@ -315,26 +315,26 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
             </radialGradient>
           </defs>
 
-          {/* Backlit pigment clouds fanning wide behind the manuscript column */}
+          {/* Backlit pigment clouds fanning wide behind the Gallery-Fit sheet */}
           <g filter={`url(#${filterId})`}>
             <path
-              d="M75 265 C 20 120, 210 25, 405 80 C 540 120, 505 305, 405 405 C 295 510, 100 470, 75 265 Z"
+              d="M95 275 C 40 140, 220 55, 405 105 C 535 140, 505 315, 405 410 C 295 510, 115 470, 95 275 Z"
               fill={`url(#${gradIds[0]})`}
             />
             <path
-              d="M645 110 C 785 30, 1025 105, 1050 285 C 1070 450, 915 565, 745 505 C 600 455, 565 190, 645 110 Z"
+              d="M645 125 C 780 50, 1005 120, 1030 290 C 1050 450, 905 560, 740 500 C 600 455, 570 205, 645 125 Z"
               fill={`url(#${gradIds[1]})`}
             />
             <path
-              d="M95 495 C 165 390, 380 410, 455 530 C 520 635, 415 765, 225 730 C 85 705, 40 580, 95 495 Z"
+              d="M115 495 C 180 395, 385 415, 455 530 C 515 630, 415 750, 235 715 C 100 690, 60 575, 115 495 Z"
               fill={`url(#${gradIds[2]})`}
             />
             <path
-              d="M625 480 C 750 400, 975 435, 1015 575 C 1045 695, 870 775, 705 730 C 570 695, 540 535, 625 480 Z"
+              d="M625 480 C 745 405, 955 435, 995 570 C 1025 685, 860 760, 700 720 C 570 685, 545 535, 625 480 Z"
               fill={`url(#${gradIds[3]})`}
             />
             <path
-              d="M275 160 C 445 60, 730 75, 850 215 C 970 355, 915 600, 710 665 C 495 735, 230 630, 190 425 C 165 285, 190 210, 275 160 Z"
+              d="M275 170 C 445 75, 725 90, 845 225 C 960 360, 905 590, 705 655 C 495 720, 235 620, 195 420 C 170 290, 195 215, 275 170 Z"
               fill={`url(#${gradIds[4]})`}
             />
           </g>
@@ -344,69 +344,41 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
             filter={`url(#${glowFilterId})`}
             style={{ mixBlendMode: 'screen' }}
           >
-            <ellipse cx="220" cy="250" rx="190" ry="165" fill={`url(#${gradIds[5]})`} />
-            <ellipse cx="905" cy="315" rx="205" ry="185" fill={`url(#${gradIds[6]})`} />
-            <ellipse cx="245" cy="590" rx="180" ry="155" fill={`url(#${gradIds[6]})`} />
-            <ellipse cx="890" cy="605" rx="190" ry="160" fill={`url(#${gradIds[5]})`} />
+            <ellipse cx="235" cy="260" rx="185" ry="160" fill={`url(#${gradIds[5]})`} />
+            <ellipse cx="890" cy="315" rx="195" ry="175" fill={`url(#${gradIds[6]})`} />
+            <ellipse cx="255" cy="580" rx="175" ry="150" fill={`url(#${gradIds[6]})`} />
+            <ellipse cx="875" cy="595" rx="185" ry="155" fill={`url(#${gradIds[5]})`} />
           </g>
 
-          {/* Self-drawing botanical ink linework unfurling from upper-left & lower-right corners */}
+          {/* Self-drawing botanical ink linework tucked safely inside sheet corner stage (never reaching header) */}
           <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-            {/* Upper-left kalamansi stem & leaves */}
+            {/* Upper-left sheet corner kalamansi sprig */}
             <motion.path
-              d="M205 235 C 165 205, 128 165, 88 108"
+              d="M250 265 C 215 235, 182 200, 148 158"
               stroke="#E8B53E"
-              strokeOpacity="0.65"
+              strokeOpacity="0.68"
               strokeWidth="1.6"
               initial={prefersReduced ? false : { pathLength: 0, opacity: 0 }}
               animate={{ pathLength: 1, opacity: 1 }}
               transition={{ duration: prefersReduced ? 0 : 0.85, ease: [0.22, 1, 0.36, 1] }}
             />
             <motion.path
-              d="M148 184 C 110 176, 86 150, 96 128 C 122 132, 146 158, 148 184 Z"
+              d="M198 220 C 162 214, 142 190, 152 170 C 176 174, 196 196, 198 220 Z"
               stroke="#F6EFE2"
-              strokeOpacity="0.5"
+              strokeOpacity="0.52"
               strokeWidth="1.25"
               initial={prefersReduced ? false : { pathLength: 0, opacity: 0 }}
               animate={{ pathLength: 1, opacity: 1 }}
               transition={{
                 duration: prefersReduced ? 0 : 0.7,
-                delay: prefersReduced ? 0 : 0.2,
+                delay: prefersReduced ? 0 : 0.18,
                 ease: 'easeOut',
               }}
             />
             <motion.path
-              d="M124 156 C 142 122, 174 110, 188 124 C 176 148, 148 162, 124 156 Z"
+              d="M178 196 C 194 166, 222 156, 236 168 C 224 190, 200 202, 178 196 Z"
               stroke="#E8B53E"
-              strokeOpacity="0.58"
-              strokeWidth="1.25"
-              initial={prefersReduced ? false : { pathLength: 0, opacity: 0 }}
-              animate={{ pathLength: 1, opacity: 1 }}
-              transition={{
-                duration: prefersReduced ? 0 : 0.7,
-                delay: prefersReduced ? 0 : 0.3,
-                ease: 'easeOut',
-              }}
-            />
-
-            {/* Lower-right kalamansi stem & leaves */}
-            <motion.path
-              d="M910 560 C 952 592, 992 634, 1034 694"
-              stroke="#E8B53E"
-              strokeOpacity="0.65"
-              strokeWidth="1.6"
-              initial={prefersReduced ? false : { pathLength: 0, opacity: 0 }}
-              animate={{ pathLength: 1, opacity: 1 }}
-              transition={{
-                duration: prefersReduced ? 0 : 0.85,
-                delay: prefersReduced ? 0 : 0.1,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-            />
-            <motion.path
-              d="M966 610 C 1006 616, 1030 644, 1018 666 C 992 662, 968 636, 966 610 Z"
-              stroke="#F6EFE2"
-              strokeOpacity="0.5"
+              strokeOpacity="0.6"
               strokeWidth="1.25"
               initial={prefersReduced ? false : { pathLength: 0, opacity: 0 }}
               animate={{ pathLength: 1, opacity: 1 }}
@@ -416,16 +388,44 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
                 ease: 'easeOut',
               }}
             />
+
+            {/* Lower-right sheet corner kalamansi sprig */}
             <motion.path
-              d="M992 642 C 974 674, 942 686, 926 672 C 940 646, 968 634, 992 642 Z"
+              d="M865 545 C 902 575, 938 612, 974 658"
               stroke="#E8B53E"
-              strokeOpacity="0.58"
+              strokeOpacity="0.68"
+              strokeWidth="1.6"
+              initial={prefersReduced ? false : { pathLength: 0, opacity: 0 }}
+              animate={{ pathLength: 1, opacity: 1 }}
+              transition={{
+                duration: prefersReduced ? 0 : 0.85,
+                delay: prefersReduced ? 0 : 0.08,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+            />
+            <motion.path
+              d="M916 590 C 952 596, 974 622, 962 642 C 938 638, 918 614, 916 590 Z"
+              stroke="#F6EFE2"
+              strokeOpacity="0.52"
               strokeWidth="1.25"
               initial={prefersReduced ? false : { pathLength: 0, opacity: 0 }}
               animate={{ pathLength: 1, opacity: 1 }}
               transition={{
                 duration: prefersReduced ? 0 : 0.7,
-                delay: prefersReduced ? 0 : 0.36,
+                delay: prefersReduced ? 0 : 0.24,
+                ease: 'easeOut',
+              }}
+            />
+            <motion.path
+              d="M938 618 C 922 648, 892 658, 878 644 C 890 620, 916 610, 938 618 Z"
+              stroke="#E8B53E"
+              strokeOpacity="0.6"
+              strokeWidth="1.25"
+              initial={prefersReduced ? false : { pathLength: 0, opacity: 0 }}
+              animate={{ pathLength: 1, opacity: 1 }}
+              transition={{
+                duration: prefersReduced ? 0 : 0.7,
+                delay: prefersReduced ? 0 : 0.32,
                 ease: 'easeOut',
               }}
             />
@@ -434,64 +434,64 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
           {/* Orbiting ink flecks & pigment droplets */}
           <g filter={`url(#${splatterFilterId})`}>
             <motion.circle
-              cx="116"
-              cy="104"
-              r="5.5"
-              fillOpacity="0.65"
+              cx="148"
+              cy="144"
+              r="5"
+              fillOpacity="0.68"
               animate={{ fill: palette.secondary }}
               transition={colorTransition}
             />
             <motion.circle
-              cx="74"
-              cy="146"
-              r="2.8"
+              cx="120"
+              cy="182"
+              r="2.6"
               fillOpacity="0.72"
               animate={{ fill: palette.highlight }}
               transition={colorTransition}
             />
             <motion.circle
-              cx="992"
-              cy="198"
-              r="5.2"
-              fillOpacity="0.6"
+              cx="942"
+              cy="208"
+              r="5"
+              fillOpacity="0.62"
               animate={{ fill: palette.secondary }}
               transition={colorTransition}
             />
             <motion.circle
-              cx="1024"
-              cy="236"
-              r="2.6"
+              cx="972"
+              cy="242"
+              r="2.5"
               fillOpacity="0.65"
               animate={{ fill: palette.tertiary }}
               transition={colorTransition}
             />
             <motion.circle
-              cx="128"
-              cy="634"
+              cx="162"
+              cy="610"
               r="4.5"
-              fillOpacity="0.58"
+              fillOpacity="0.6"
               animate={{ fill: palette.highlight }}
               transition={colorTransition}
             />
             <motion.circle
-              cx="162"
-              cy="662"
+              cx="192"
+              cy="636"
               r="2.4"
               fillOpacity="0.68"
               animate={{ fill: palette.secondary }}
               transition={colorTransition}
             />
             <motion.circle
-              cx="1008"
-              cy="624"
-              r="4.8"
-              fillOpacity="0.62"
+              cx="962"
+              cy="606"
+              r="4.6"
+              fillOpacity="0.64"
               animate={{ fill: palette.secondary }}
               transition={colorTransition}
             />
             <motion.circle
-              cx="942"
-              cy="698"
+              cx="910"
+              cy="672"
               r="2.8"
               fillOpacity="0.64"
               animate={{ fill: palette.highlight }}

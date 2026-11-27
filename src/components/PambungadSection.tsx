@@ -1,4 +1,12 @@
-import { motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion'
+import { useRef } from 'react'
+import {
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion'
 import { AnimatedSignature } from './AnimatedSignature'
 import { LetterpressHeading } from './LetterpressHeading'
 import { ParallaxMarginArt } from './ParallaxMarginArt'
@@ -15,7 +23,6 @@ function IlluminatedDropCap({ letter }: { letter: string }) {
         fill="none"
         className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
       >
-        {/* Outer emerald ink border */}
         <motion.rect
           x="3"
           y="3"
@@ -29,7 +36,6 @@ function IlluminatedDropCap({ letter }: { letter: string }) {
           viewport={{ once: true, amount: 'some' }}
           transition={{ duration: prefersReduced ? 0 : 0.85, ease: [0.22, 1, 0.36, 1] }}
         />
-        {/* Inner ochre hairline border */}
         <motion.rect
           x="8"
           y="8"
@@ -46,7 +52,6 @@ function IlluminatedDropCap({ letter }: { letter: string }) {
             ease: 'easeOut',
           }}
         />
-        {/* Corner botanical diamond flourishes */}
         <motion.path
           d="M3 14 Q 14 14, 14 3 M58 3 Q 58 14, 69 14 M3 58 Q 14 58, 14 69 M58 69 Q 58 58, 69 58"
           stroke="#1E6F5C"
@@ -72,28 +77,49 @@ function IlluminatedDropCap({ letter }: { letter: string }) {
 
 export function PambungadSection() {
   const prefersReduced = useReducedMotion()
+  const sectionRef = useRef<HTMLElement>(null)
 
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'end start'],
+  })
+
+  // 3-layer scroll-driven depth parallax scoped to Bahagi I
+  const backWashY = useTransform(scrollYProgress, [0, 1], [-26, 26])
+  const midInkY = useTransform(scrollYProgress, [0, 1], [18, -18])
+  const portraitY = useTransform(scrollYProgress, [0, 1], [-8, 8])
+
+  // Restrained desktop hover micro-parallax
+  const rawHoverX = useMotionValue(0)
+  const rawHoverY = useMotionValue(0)
   const rawRotateX = useMotionValue(0)
   const rawRotateY = useMotionValue(0)
-  const rotateX = useSpring(rawRotateX, { stiffness: 220, damping: 22 })
-  const rotateY = useSpring(rawRotateY, { stiffness: 220, damping: 22 })
+  const hoverX = useSpring(rawHoverX, { stiffness: 180, damping: 24 })
+  const hoverY = useSpring(rawHoverY, { stiffness: 180, damping: 24 })
+  const rotateX = useSpring(rawRotateX, { stiffness: 200, damping: 24 })
+  const rotateY = useSpring(rawRotateY, { stiffness: 200, damping: 24 })
 
-  const handleBookplateMove = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleFrontispieceMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (prefersReduced) return
     const rect = e.currentTarget.getBoundingClientRect()
     const px = (e.clientX - rect.left) / rect.width - 0.5
     const py = (e.clientY - rect.top) / rect.height - 0.5
-    rawRotateY.set(px * 5)
-    rawRotateX.set(-py * 5)
+    rawHoverX.set(px * 7)
+    rawHoverY.set(py * 5)
+    rawRotateY.set(px * 3)
+    rawRotateX.set(-py * 3)
   }
 
-  const handleBookplateLeave = () => {
+  const handleFrontispieceLeave = () => {
+    rawHoverX.set(0)
+    rawHoverY.set(0)
     rawRotateX.set(0)
     rawRotateY.set(0)
   }
 
   return (
     <section
+      ref={sectionRef}
       id="pambungad"
       tabIndex={-1}
       aria-labelledby="heading-pambungad"
@@ -103,7 +129,7 @@ export function PambungadSection() {
 
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-14">
-          {/* Left 4 Columns: Sticky Editorial Margin with Elevated Author Bookplate */}
+          {/* Left 4 Columns: Sticky Editorial Margin with Borderless Author Frontispiece */}
           <aside className="lg:col-span-4 lg:sticky lg:top-24 lg:self-start">
             <LetterpressHeading
               id="heading-pambungad"
@@ -112,43 +138,135 @@ export function PambungadSection() {
               title="Bahagi I — Pambungad na Liham"
             />
 
-            {/* Philippine Literary Bookplate ("Ang May-Akda") with Museum Mat & 3D Tilt */}
+            {/* Borderless Floating Author Frontispiece with 3-Layer Parallax & Bloom Reveal */}
             <motion.figure
-              initial={prefersReduced ? false : { opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={
+                prefersReduced
+                  ? false
+                  : { opacity: 0, scale: 0.93, clipPath: 'circle(34% at 50% 48%)' }
+              }
+              whileInView={{
+                opacity: 1,
+                scale: 1,
+                clipPath: 'circle(78% at 50% 50%)',
+              }}
               viewport={{ once: true, amount: 'some' }}
-              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-              onMouseMove={handleBookplateMove}
-              onMouseLeave={handleBookplateLeave}
-              style={prefersReduced ? undefined : { perspective: 750 }}
-              className="mx-auto mt-6 max-w-[230px] lg:mx-0"
+              transition={{
+                duration: prefersReduced ? 0 : 0.85,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="mt-6 flex flex-col items-center lg:items-start"
             >
-              <motion.div
-                style={
-                  prefersReduced
-                    ? undefined
-                    : { rotateX, rotateY, transformStyle: 'preserve-3d' }
-                }
-                className="relative border border-[#1E6F5C]/55 bg-[#FBF7EE]/65 p-2 shadow-[0_10px_28px_rgba(38,33,30,0.08)]"
+              <div
+                onMouseMove={handleFrontispieceMove}
+                onMouseLeave={handleFrontispieceLeave}
+                style={prefersReduced ? undefined : { perspective: 800 }}
+                className="group relative mx-auto w-[250px] sm:w-[290px] lg:mx-0 lg:w-[320px]"
               >
-                {/* Inabel corner diamond ticks */}
-                <span aria-hidden="true" className="absolute -top-2 -left-1.5 text-[10px] leading-none text-[#9A6B2F]">◇</span>
-                <span aria-hidden="true" className="absolute -top-2 -right-1.5 text-[10px] leading-none text-[#9A6B2F]">◇</span>
-                <span aria-hidden="true" className="absolute -bottom-2 -left-1.5 text-[10px] leading-none text-[#9A6B2F]">◇</span>
-                <span aria-hidden="true" className="absolute -right-1.5 -bottom-2 text-[10px] leading-none text-[#9A6B2F]">◇</span>
-
-                <div className="border border-[#9A6B2F]/50 p-2">
-                  <img
-                    src={`${import.meta.env.BASE_URL}art/author-portrait.jpg`}
-                    alt="Pinintang larawan ni Gian Franco P. Raborar suot ang Barong Tagalog na napaliligiran ng mga dahon ng kalamansi at sampaguita"
-                    width={1792}
-                    height={2400}
-                    loading="lazy"
-                    className="h-auto w-full object-cover object-top mix-blend-multiply"
+                {/* Layer 1: Back Pigment Wash (y: [-26, 26]) */}
+                <motion.div
+                  aria-hidden="true"
+                  style={prefersReduced ? undefined : { y: backWashY }}
+                  className="pointer-events-none absolute -inset-6 z-0"
+                >
+                  <div
+                    className="h-full w-full"
+                    style={{
+                      background:
+                        'radial-gradient(ellipse 68% 62% at 60% 58%, rgba(232, 181, 62, 0.22) 0%, rgba(232, 181, 62, 0.08) 46%, transparent 74%), radial-gradient(ellipse 60% 56% at 34% 48%, rgba(30, 111, 92, 0.12) 0%, rgba(30, 111, 92, 0.04) 48%, transparent 76%)',
+                    }}
                   />
-                </div>
-              </motion.div>
-              <figcaption className="mt-2.5 text-center font-sans text-[10px] font-bold tracking-[0.16em] text-[#655A50] uppercase">
+                </motion.div>
+
+                {/* Layer 2: Mid Ink-Etch Botanical Stems + Whisper-Faint Baybayin Watermark (y: [18, -18]) */}
+                <motion.div
+                  aria-hidden="true"
+                  style={prefersReduced ? undefined : { y: midInkY }}
+                  className="pointer-events-none absolute -inset-4 z-[1] flex items-center justify-between"
+                >
+                  <span
+                    lang="tl"
+                    style={{ writingMode: 'vertical-rl' }}
+                    className="font-baybayin -ml-2 self-center text-lg tracking-[0.22em] text-[#1E6F5C]/[0.16] select-none"
+                  >
+                    ᜋᜌ᜔-ᜀᜃ᜔ᜇ
+                  </span>
+
+                  <svg
+                    viewBox="0 0 280 340"
+                    fill="none"
+                    className="absolute inset-0 h-full w-full overflow-visible opacity-[0.22]"
+                  >
+                    {/* Upper-right fine ink botanical sprig */}
+                    <path
+                      d="M236 122 C 254 96, 266 70, 272 44"
+                      stroke="#1E6F5C"
+                      strokeWidth="1.2"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M256 90 C 274 84, 282 68, 272 56 C 258 62, 252 76, 256 90 Z"
+                      stroke="#1E6F5C"
+                      strokeWidth="1.1"
+                      strokeLinejoin="round"
+                    />
+                    {/* Lower-left fine ink botanical sprig */}
+                    <path
+                      d="M42 232 C 24 252, 12 276, 8 302"
+                      stroke="#9A6B2F"
+                      strokeWidth="1.2"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M22 260 C 6 254, -2 268, 8 280 C 20 276, 26 266, 22 260 Z"
+                      stroke="#9A6B2F"
+                      strokeWidth="1.1"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </motion.div>
+
+                {/* Layer 3: Foreground Borderless Barong Portrait (y: [-8, 8]) */}
+                <motion.div
+                  style={
+                    prefersReduced
+                      ? undefined
+                      : {
+                          y: portraitY,
+                          x: hoverX,
+                          rotateX,
+                          rotateY,
+                          transformStyle: 'preserve-3d',
+                        }
+                  }
+                  className="relative z-10"
+                >
+                  <motion.div
+                    style={prefersReduced ? undefined : { y: hoverY }}
+                    className="relative"
+                  >
+                    <img
+                      src={`${import.meta.env.BASE_URL}art/author-portrait.jpg`}
+                      alt="Pinintang larawan ni Gian Franco P. Raborar suot ang Barong Tagalog na napaliligiran ng mga dahon ng kalamansi at sampaguita"
+                      width={1792}
+                      height={2400}
+                      loading="lazy"
+                      className="art-mask-frontispiece h-auto w-full object-cover object-top mix-blend-multiply"
+                    />
+                    {/* Subtle warm golden afternoon hover sheen */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 rounded-full opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                      style={{
+                        background:
+                          'radial-gradient(circle at 65% 32%, rgba(232, 181, 62, 0.14) 0%, transparent 58%)',
+                      }}
+                    />
+                  </motion.div>
+                </motion.div>
+              </div>
+
+              <figcaption className="mt-2 w-full text-center font-sans text-[10px] font-semibold tracking-[0.2em] whitespace-nowrap text-[#26211E]/70 uppercase sm:text-[11px] lg:max-w-[320px]">
                 Gian Franco P. Raborar · May-akda
               </figcaption>
             </motion.figure>

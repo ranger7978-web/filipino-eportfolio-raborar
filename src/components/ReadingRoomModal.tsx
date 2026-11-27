@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Download, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import type { PortfolioOutput } from '../data/outputs'
 import { PdfCanvasViewer } from './PdfCanvasViewer'
 import { PendingStampGraphic } from './PendingStampGraphic'
 import { ScoreStamp } from './ScoreStamp'
 import { WatercolorBloom } from './WatercolorBloom'
-import { resolvePdfUrl } from '../utils/pdfUrl'
 
 interface ReadingRoomModalProps {
   activeOutput: PortfolioOutput | null
@@ -33,6 +32,8 @@ export function ReadingRoomModal({
   const pressedBackdropRef = useRef(false)
   const [direction, setDirection] = useState<number>(1)
   const [waxArtError, setWaxArtError] = useState(false)
+  const [zoomedDocId, setZoomedDocId] = useState<number | null>(null)
+  const [renderedDocId, setRenderedDocId] = useState<number>(-1)
   const [viewerState, setViewerState] = useState<PdfViewerState>({
     docId: -1,
     currentPage: 1,
@@ -45,6 +46,11 @@ export function ReadingRoomModal({
   const currentPage = isCurrentDoc ? viewerState.currentPage : 1
   const totalPages = isCurrentDoc ? viewerState.totalPages : 0
   const hasError = isCurrentDoc ? viewerState.hasError : false
+  const isZoomed = activeOutput !== null && zoomedDocId === activeDocId
+  const isPdfRendered = activeOutput !== null && renderedDocId === activeDocId
+  const showBloom = Boolean(
+    activeOutput && (!activeOutput.pdfAvailable || isPdfRendered),
+  )
 
   const currentIndex = activeOutput
     ? visibleOutputs.findIndex((item) => item.id === activeOutput.id)
@@ -59,7 +65,6 @@ export function ReadingRoomModal({
   const pdfPath = activeOutput
     ? `${import.meta.env.BASE_URL}docs/${activeOutput.slug}.pdf`
     : ''
-  const resolvedPdfUrl = pdfPath ? resolvePdfUrl(pdfPath) : ''
 
   const closeStage = useCallback(() => {
     const dialog = dialogRef.current
@@ -85,12 +90,14 @@ export function ReadingRoomModal({
   const goPrev = useCallback(() => {
     if (!prevOutput) return
     setDirection(-1)
+    setZoomedDocId(null)
     onSelectOutput(prevOutput)
   }, [prevOutput, onSelectOutput])
 
   const goNext = useCallback(() => {
     if (!nextOutput) return
     setDirection(1)
+    setZoomedDocId(null)
     onSelectOutput(nextOutput)
   }, [nextOutput, onSelectOutput])
 
@@ -128,6 +135,10 @@ export function ReadingRoomModal({
     [activeDocId],
   )
 
+  const handleFirstPageRendered = useCallback(() => {
+    setRenderedDocId(activeDocId)
+  }, [activeDocId])
+
   const handleLoadError = useCallback(() => {
     setViewerState({
       docId: activeDocId,
@@ -153,6 +164,10 @@ export function ReadingRoomModal({
     [activeDocId],
   )
 
+  const handleToggleZoom = useCallback(() => {
+    setZoomedDocId((prev) => (prev === activeDocId ? null : activeDocId))
+  }, [activeDocId])
+
   const handleBackdropPointerDown = (e: React.PointerEvent<HTMLElement>) => {
     pressedBackdropRef.current = e.target === e.currentTarget
   }
@@ -164,12 +179,17 @@ export function ReadingRoomModal({
     pressedBackdropRef.current = false
   }
 
-  const renderPageStatus = () => {
+  const desktopPageLabel =
+    activeOutput?.pdfAvailable && totalPages > 0 && !hasError
+      ? `Pahina ${currentPage} / ${totalPages}`
+      : undefined
+
+  const mobilePageStatus = () => {
     if (!activeOutput) return null
     if (!activeOutput.pdfAvailable) return 'Walang PDF'
-    if (hasError) return 'May sagabal sa preview'
+    if (hasError) return 'May sagabal'
     if (totalPages <= 0) return 'Inihahanda…'
-    return `Pahina ${currentPage} / ${totalPages}`
+    return `${currentPage} / ${totalPages}`
   }
 
   return (
@@ -189,19 +209,24 @@ export function ReadingRoomModal({
         <div
           onPointerDown={handleBackdropPointerDown}
           onPointerUp={handleBackdropPointerUp}
-          className="dark-band fixed inset-0 z-50 flex flex-col bg-[#161311]/78 backdrop-blur-md"
+          className="dark-band fixed inset-0 z-50 flex flex-col bg-[#161311]/82 backdrop-blur-md"
         >
-          {/* Continuously Mounted Watercolor Bloom Behind PDF Column */}
-          <WatercolorBloom category={activeOutput.category} />
+          {/* Render-Gated Watercolor Bloom Behind PDF Stage (Strictly z-0, Below Header) */}
+          {showBloom && (
+            <WatercolorBloom
+              key={`bloom-${activeOutput.id}`}
+              category={activeOutput.category}
+            />
+          )}
 
-          {/* Weightless Floating Top Bar (Transparent, De-Cramped) */}
+          {/* Featherlight Top Bar (Eyebrow + Title + Transparent Stamp + Single Close) */}
           <header
             onPointerDown={handleBackdropPointerDown}
             onPointerUp={handleBackdropPointerUp}
-            className="relative z-10 mx-auto flex w-full max-w-[960px] shrink-0 items-start justify-between gap-4 px-4 pt-4 pb-3 sm:px-6"
+            className="relative z-20 mx-auto flex w-full max-w-[960px] shrink-0 items-center justify-between gap-4 px-4 pt-4 pb-2 sm:px-6"
           >
             <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-1.5 font-sans text-[10px] font-bold tracking-[0.11em] whitespace-nowrap uppercase sm:gap-2 sm:text-[11px] sm:tracking-[0.16em]">
+              <p className="flex items-center gap-1.5 font-sans text-[10px] font-bold tracking-[0.12em] whitespace-nowrap uppercase sm:gap-2 sm:text-[11px] sm:tracking-[0.16em]">
                 <span className="shrink-0 text-[#E8B53E]">
                   BLG. {activeOutput.numberLabel}
                 </span>
@@ -213,58 +238,72 @@ export function ReadingRoomModal({
                 </span>
               </p>
 
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 <h1
                   id="modal-output-title"
                   className="font-display text-lg leading-snug font-bold text-[#FBF7EE] sm:text-2xl"
                 >
                   {activeOutput.title}
                 </h1>
-                <span className="inline-flex shrink-0 bg-[#FBF7EE] px-1.5 py-0.5 shadow-sm">
-                  <ScoreStamp
-                    score={activeOutput.score}
-                    status={activeOutput.status}
-                    statusLabel={activeOutput.statusLabel}
-                    index={activeOutput.id}
-                  />
-                </span>
+                <ScoreStamp
+                  score={activeOutput.score}
+                  status={activeOutput.status}
+                  statusLabel={activeOutput.statusLabel}
+                  index={activeOutput.id}
+                  variant="dark-stage"
+                />
               </div>
-
-              <p className="font-serif mt-1 hidden text-sm leading-relaxed text-[#FBF7EE]/80 md:line-clamp-2">
-                {activeOutput.summary}
-              </p>
             </div>
 
-            {/* Circular Floating Download & Close Controls */}
-            <div className="flex shrink-0 items-center gap-2.5 pt-0.5">
-              {activeOutput.pdfAvailable && (
-                <a
-                  href={resolvedPdfUrl}
-                  download={`${activeOutput.slug}.pdf`}
-                  aria-label={`I-download ang PDF para sa ${activeOutput.title}`}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#FBF7EE]/15 text-[#FBF7EE] backdrop-blur-sm transition-colors hover:bg-[#E8B53E] hover:text-[#26211E]"
-                >
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                </a>
-              )}
-
-              <button
-                type="button"
-                autoFocus
-                onClick={closeStage}
-                aria-label="Isara ang silid-basahan"
-                className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#FBF7EE]/15 text-[#FBF7EE] backdrop-blur-sm transition-colors hover:bg-[#BE3A2C] hover:text-[#FBF7EE]"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
+            <button
+              type="button"
+              autoFocus
+              onClick={closeStage}
+              aria-label="Isara ang silid-basahan"
+              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#FBF7EE]/12 text-[#FBF7EE] backdrop-blur-sm transition-colors hover:bg-[#BE3A2C] hover:text-[#FBF7EE]"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
           </header>
 
-          {/* Centered Scrollable PDF Stage */}
+          {/* Desktop Translucent Left / Right Margin Arrows */}
+          {prevOutput && (
+            <div className="fixed top-1/2 left-4 z-20 hidden -translate-y-1/2 items-center gap-2 md:flex lg:left-6">
+              <button
+                type="button"
+                onClick={goPrev}
+                aria-label={`Nakaraang sulatin: Blg. ${prevOutput.numberLabel} — ${prevOutput.title}`}
+                className="group relative inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#FBF7EE]/15 bg-[#FBF7EE]/10 text-[#FBF7EE]/85 backdrop-blur-sm transition-all hover:border-[#E8B53E]/50 hover:bg-[#FBF7EE]/20 hover:text-[#FBF7EE]"
+              >
+                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                <span className="pointer-events-none absolute left-full ml-3 hidden max-w-[180px] truncate rounded-full border border-[#FBF7EE]/15 bg-[#161311]/90 px-3 py-1 font-serif text-xs whitespace-nowrap text-[#FBF7EE] opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 lg:block">
+                  Blg. {prevOutput.numberLabel} · {prevOutput.title}
+                </span>
+              </button>
+            </div>
+          )}
+
+          {nextOutput && (
+            <div className="fixed top-1/2 right-4 z-20 hidden -translate-y-1/2 items-center gap-2 md:flex lg:right-6">
+              <button
+                type="button"
+                onClick={goNext}
+                aria-label={`Susunod na sulatin: Blg. ${nextOutput.numberLabel} — ${nextOutput.title}`}
+                className="group relative inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#FBF7EE]/15 bg-[#FBF7EE]/10 text-[#FBF7EE]/85 backdrop-blur-sm transition-all hover:border-[#E8B53E]/50 hover:bg-[#FBF7EE]/20 hover:text-[#FBF7EE]"
+              >
+                <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                <span className="pointer-events-none absolute right-full mr-3 hidden max-w-[180px] truncate rounded-full border border-[#FBF7EE]/15 bg-[#161311]/90 px-3 py-1 font-serif text-xs whitespace-nowrap text-[#FBF7EE] opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 lg:block">
+                  Blg. {nextOutput.numberLabel} · {nextOutput.title}
+                </span>
+              </button>
+            </div>
+          )}
+
+          {/* Centered Scrollable Gallery-Fit Stage */}
           <div
             onPointerDown={handleBackdropPointerDown}
             onPointerUp={handleBackdropPointerUp}
-            className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain py-3 pb-28 sm:pb-32"
+            className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 py-3 pb-16 md:px-16 md:pb-10"
           >
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
@@ -283,9 +322,10 @@ export function ReadingRoomModal({
                     : { opacity: 0, x: direction * -20 }
                 }
                 transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                className="my-auto w-full"
               >
                 {!activeOutput.pdfAvailable ? (
-                  <div className="mx-auto my-8 flex max-w-md flex-col items-center rounded-[2px] bg-[#FBF7EE] p-7 text-center text-[#26211E] shadow-[0_22px_55px_rgba(0,0,0,0.48)]">
+                  <div className="mx-auto my-4 flex max-w-md flex-col items-center rounded-[2px] bg-[#FBF7EE] p-7 text-center text-[#26211E] shadow-[0_24px_65px_rgba(0,0,0,0.55)]">
                     {!waxArtError ? (
                       <img
                         src={`${import.meta.env.BASE_URL}art/art-wax-folio.jpg`}
@@ -311,65 +351,58 @@ export function ReadingRoomModal({
                   <PdfCanvasViewer
                     url={pdfPath}
                     title={activeOutput.title}
-                    downloadName={`${activeOutput.slug}.pdf`}
+                    isZoomed={isZoomed}
+                    onToggleZoom={handleToggleZoom}
                     onLoadSuccess={handleLoadSuccess}
+                    onFirstPageRendered={handleFirstPageRendered}
                     onLoadError={handleLoadError}
                     onPageChange={handlePageChange}
+                    pageCounterLabel={desktopPageLabel}
                   />
                 )}
               </motion.div>
             </AnimatePresence>
           </div>
 
-          {/* Bottom Floating Navigation Pill */}
-          <div className="pointer-events-none fixed inset-x-0 bottom-5 z-20 flex justify-center px-4">
+          {/* Mobile Ultra-Minimal Bottom Bar (Below 66vh Stage) */}
+          <div className="pointer-events-none fixed inset-x-0 bottom-3.5 z-20 flex justify-center px-4 md:hidden">
             <nav
               aria-label="Paglipat ng dokumento"
-              className="pointer-events-auto inline-flex max-w-full items-center gap-3 rounded-full bg-[#FBF7EE]/94 px-4 py-2 text-[#26211E] shadow-lg backdrop-blur-md sm:gap-5 sm:px-5"
+              className="pointer-events-auto inline-flex items-center gap-3 rounded-full border border-[#FBF7EE]/15 bg-[#161311]/78 px-4 py-1.5 text-xs text-[#FBF7EE]/90 shadow-lg backdrop-blur-md"
             >
               <button
                 type="button"
                 disabled={!prevOutput}
                 onClick={goPrev}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 font-sans text-xs font-bold transition-colors ${
+                className={`inline-flex min-h-[32px] items-center gap-1 font-sans font-bold transition-colors ${
                   prevOutput
-                    ? 'cursor-pointer text-[#26211E] hover:text-[#BE3A2C]'
-                    : 'cursor-not-allowed text-[#655A50]/45'
+                    ? 'cursor-pointer text-[#FBF7EE] hover:text-[#E8B53E]'
+                    : 'cursor-not-allowed text-[#FBF7EE]/35'
                 }`}
               >
                 <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>
                   {prevOutput ? `Blg. ${prevOutput.numberLabel}` : 'Una'}
                 </span>
-                {prevOutput && (
-                  <span className="hidden max-w-[140px] truncate font-serif font-normal text-[#655A50] md:inline">
-                    · {prevOutput.title}
-                  </span>
-                )}
               </button>
 
               <span
                 aria-live="polite"
-                className="border-x border-[#26211E]/15 px-3 font-sans text-[11px] font-semibold whitespace-nowrap text-[#655A50] tabular-nums"
+                className="border-x border-[#FBF7EE]/18 px-3 font-sans text-[11px] font-medium whitespace-nowrap text-[#FBF7EE]/80 tabular-nums"
               >
-                {renderPageStatus()}
+                {mobilePageStatus()}
               </span>
 
               <button
                 type="button"
                 disabled={!nextOutput}
                 onClick={goNext}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 font-sans text-xs font-bold transition-colors ${
+                className={`inline-flex min-h-[32px] items-center gap-1 font-sans font-bold transition-colors ${
                   nextOutput
-                    ? 'cursor-pointer text-[#26211E] hover:text-[#BE3A2C]'
-                    : 'cursor-not-allowed text-[#655A50]/45'
+                    ? 'cursor-pointer text-[#FBF7EE] hover:text-[#E8B53E]'
+                    : 'cursor-not-allowed text-[#FBF7EE]/35'
                 }`}
               >
-                {nextOutput && (
-                  <span className="hidden max-w-[140px] truncate font-serif font-normal text-[#655A50] md:inline">
-                    {nextOutput.title} ·
-                  </span>
-                )}
                 <span>
                   {nextOutput ? `Blg. ${nextOutput.numberLabel}` : 'Huli'}
                 </span>

@@ -6,16 +6,27 @@ interface ScoreStampProps {
   status: OutputStatus
   statusLabel: string
   index: number
+  variant?: 'paper' | 'dark-stage'
 }
 
-export function ScoreStamp({ score, status, statusLabel, index }: ScoreStampProps) {
+export function ScoreStamp({
+  score,
+  status,
+  statusLabel,
+  index,
+  variant = 'paper',
+}: ScoreStampProps) {
   const prefersReduced = useReducedMotion()
-  const tilt = index % 2 === 0 ? -2 : 1.5
+  const tilt = variant === 'dark-stage' ? -3 : index % 2 === 0 ? -2 : 1.5
 
   const toneClasses =
-    status === 'checked'
-      ? 'border-[#BE3A2C]/80 text-[#BE3A2C]'
-      : 'border-[#165344]/80 text-[#165344]'
+    variant === 'dark-stage'
+      ? status === 'checked'
+        ? 'border-[#F06A5A]/85 text-[#F06A5A] bg-transparent font-mono'
+        : 'border-[#E8B53E]/85 text-[#E8B53E] bg-transparent font-mono'
+      : status === 'checked'
+        ? 'border-[#BE3A2C]/80 text-[#BE3A2C] font-sans'
+        : 'border-[#165344]/80 text-[#165344] font-sans'
 
   return (
     <motion.span
@@ -28,7 +39,7 @@ export function ScoreStamp({ score, status, statusLabel, index }: ScoreStampProp
         damping: 24,
       }}
       style={{ rotate: `${tilt}deg` }}
-      className={`literary-stamp inline-flex items-center px-2.5 py-0.5 font-sans text-[11px] font-bold tracking-[0.12em] uppercase ${toneClasses}`}
+      className={`literary-stamp inline-flex items-center px-2.5 py-0.5 text-[11px] font-bold tracking-[0.12em] uppercase ${toneClasses}`}
     >
       {score ?? statusLabel}
     </motion.span>

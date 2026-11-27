@@ -3,18 +3,22 @@ import { motion, useReducedMotion } from 'framer-motion'
 import * as pdfjsLib from 'pdfjs-dist'
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { Download, ExternalLink, Loader2 } from 'lucide-react'
+import { ExternalLink, Loader2 } from 'lucide-react'
 import { resolvePdfUrl } from '../utils/pdfUrl'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
 
 const LOAD_TIMEOUT_MS = 12_000
+const RENDER_TARGET_WIDTH = 840
 
 interface PdfPageCanvasProps {
   pdfDoc: PDFDocumentProxy
   pageNumber: number
   totalPages: number
   title: string
+  isZoomed: boolean
+  onToggleZoom: () => void
+  onPageRendered?: (pageNumber: number) => void
   registerWrapper: (pageNumber: number, el: HTMLDivElement | null) => void
 }
 
@@ -23,39 +27,20 @@ function PdfPageCanvas({
   pageNumber,
   totalPages,
   title,
+  isZoomed,
+  onToggleZoom,
+  onPageRendered,
   registerWrapper,
 }: PdfPageCanvasProps) {
   const prefersReduced = useReducedMotion()
-  const wrapperRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const activeTaskRef = useRef<RenderTask | null>(null)
-  const [containerWidth, setContainerWidth] = useState<number>(() =>
-    typeof window !== 'undefined' ? Math.min(window.innerWidth - 32, 760) : 760,
-  )
+  const onPageRenderedRef = useRef(onPageRendered)
   const [pageReady, setPageReady] = useState(false)
 
   useEffect(() => {
-    const el = wrapperRef.current
-    if (!el) return
-
-    const measure = () => {
-      const nextWidth = Math.round(el.clientWidth)
-      if (nextWidth > 0) {
-        setContainerWidth((prev) => (prev === nextWidth ? prev : nextWidth))
-      }
-    }
-
-    measure()
-
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', measure, { passive: true })
-      return () => window.removeEventListener('resize', measure)
-    }
-
-    const ro = new ResizeObserver(() => measure())
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
+    onPageRenderedRef.current = onPageRendered
+  }, [onPageRendered])
 
   useEffect(() => {
     let cancelled = false
@@ -64,7 +49,6 @@ function PdfPageCanvas({
       const canvas = canvasRef.current
       if (!canvas) return
 
-      // Ensure any prior render on this canvas completes/cancels before starting another
       if (activeTaskRef.current) {
         activeTaskRef.current.cancel()
         try {
@@ -80,22 +64,17 @@ function PdfPageCanvas({
       const page = await pdfDoc.getPage(pageNumber)
       if (cancelled) return
 
-      const fallbackWidth =
-        typeof window !== 'undefined' ? Math.min(window.innerWidth - 32, 760) : 760
-      const targetWidth = Math.min(containerWidth > 0 ? containerWidth : fallbackWidth, 760)
-
       const baseViewport = page.getViewport({ scale: 1 })
-      const fitScale = targetWidth / baseViewport.width
+      const fitScale = RENDER_TARGET_WIDTH / baseViewport.width
       const viewport = page.getViewport({ scale: fitScale })
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const maxDpr = totalPages > 8 ? 1.5 : 2
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr)
 
       const context = canvas.getContext('2d')
       if (!context || cancelled) return
 
       canvas.width = Math.max(1, Math.floor(viewport.width * dpr))
       canvas.height = Math.max(1, Math.floor(viewport.height * dpr))
-      canvas.style.width = '100%'
-      canvas.style.height = 'auto'
 
       const renderTask = page.render({
         canvas,
@@ -110,11 +89,13 @@ function PdfPageCanvas({
         await renderTask.promise
         if (!cancelled) {
           setPageReady(true)
+          onPageRenderedRef.current?.(pageNumber)
         }
       } catch (err) {
         const name = err instanceof Error ? err.name : ''
         if (name !== 'RenderingCancelledException' && !cancelled) {
           setPageReady(true)
+          onPageRenderedRef.current?.(pageNumber)
         }
       } finally {
         if (activeTaskRef.current === renderTask) {
@@ -131,43 +112,57 @@ function PdfPageCanvas({
         activeTaskRef.current.cancel()
       }
     }
-  }, [pdfDoc, pageNumber, containerWidth])
+  }, [pdfDoc, pageNumber, totalPages])
 
   return (
     <motion.div
-      ref={(el) => {
-        wrapperRef.current = el
-        registerWrapper(pageNumber, el)
-      }}
+      ref={(el) => registerWrapper(pageNumber, el)}
       data-page-number={pageNumber}
-      initial={prefersReduced ? false : { opacity: 0, y: 22, rotate: -0.9 }}
-      animate={{ opacity: 1, y: 0, rotate: 0 }}
+      initial={prefersReduced ? false : { opacity: 0, scale: 0.96, y: 14 }}
+      animate={
+        pageReady
+          ? { opacity: 1, scale: 1, y: 0 }
+          : { opacity: 0, scale: 0.96, y: 14 }
+      }
       transition={{
         duration: prefersReduced ? 0 : 0.45,
-        delay: prefersReduced ? 0 : Math.min(pageNumber - 1, 3) * 0.05,
+        delay: prefersReduced ? 0 : Math.min(pageNumber - 1, 2) * 0.04,
         ease: [0.22, 1, 0.36, 1],
       }}
-      className="relative w-full"
+      className={
+        pageReady
+          ? isZoomed
+            ? 'w-full max-w-[820px]'
+            : 'flex justify-center'
+          : 'pointer-events-none fixed opacity-0'
+      }
     >
-      {!pageReady && (
-        <div
-          aria-hidden="true"
-          className="flex aspect-[8.5/11] w-full items-center justify-center rounded-[2px] bg-white/95 shadow-[0_22px_55px_rgba(0,0,0,0.48)]"
-        >
-          <span className="font-sans text-xs font-medium tracking-wider text-[#655A50]">
-            Pahina {pageNumber}…
-          </span>
-        </div>
-      )}
-      <canvas
-        ref={canvasRef}
-        aria-label={`${title} — Pahina ${pageNumber} ng ${totalPages}`}
-        className={
-          pageReady
-            ? 'block w-full rounded-[2px] bg-white shadow-[0_22px_55px_rgba(0,0,0,0.48)]'
-            : 'sr-only'
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation()
+          onToggleZoom()
+        }}
+        aria-label={
+          isZoomed
+            ? `Ibalik sa Gallery-Fit ang ${title} — Pahina ${pageNumber}`
+            : `I-zoom papasok ang ${title} — Pahina ${pageNumber}`
         }
-      />
+        title={isZoomed ? 'Ibalik sa buong pahina' : 'I-click upang mag-zoom'}
+        className={`appearance-none border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8B53E] ${
+          isZoomed ? 'block w-full' : 'mx-auto block'
+        }`}
+      >
+        <canvas
+          ref={canvasRef}
+          aria-label={`${title} — Pahina ${pageNumber} ng ${totalPages}`}
+          className={
+            isZoomed
+              ? 'mx-auto block h-auto w-full max-w-[820px] cursor-zoom-out rounded-[2px] bg-white shadow-[0_24px_65px_rgba(0,0,0,0.55)]'
+              : 'mx-auto block h-auto w-auto max-h-[66vh] max-w-[88vw] cursor-zoom-in rounded-[2px] bg-white shadow-[0_24px_65px_rgba(0,0,0,0.55)] md:max-h-[72vh]'
+          }
+        />
+      </button>
     </motion.div>
   )
 }
@@ -175,10 +170,13 @@ function PdfPageCanvas({
 interface PdfCanvasViewerProps {
   url: string
   title: string
-  downloadName?: string
+  isZoomed: boolean
+  onToggleZoom: () => void
   onLoadSuccess?: (numPages: number) => void
+  onFirstPageRendered?: () => void
   onLoadError?: () => void
   onPageChange?: (page: number) => void
+  pageCounterLabel?: string
 }
 
 interface LoadState {
@@ -191,10 +189,13 @@ interface LoadState {
 export function PdfCanvasViewer({
   url,
   title,
-  downloadName,
+  isZoomed,
+  onToggleZoom,
   onLoadSuccess,
+  onFirstPageRendered,
   onLoadError,
   onPageChange,
+  pageCounterLabel,
 }: PdfCanvasViewerProps) {
   const resolvedUrl = resolvePdfUrl(url)
   const [loadState, setLoadState] = useState<LoadState>({
@@ -203,18 +204,30 @@ export function PdfCanvasViewer({
     numPages: 0,
     status: 'loading',
   })
+  const [firstPageUrl, setFirstPageUrl] = useState<string>('')
 
   const pageWrappersRef = useRef<Map<number, HTMLDivElement>>(new Map())
-  const callbacksRef = useRef({ onLoadSuccess, onLoadError, onPageChange })
+  const callbacksRef = useRef({
+    onLoadSuccess,
+    onFirstPageRendered,
+    onLoadError,
+    onPageChange,
+  })
 
   useEffect(() => {
-    callbacksRef.current = { onLoadSuccess, onLoadError, onPageChange }
-  }, [onLoadSuccess, onLoadError, onPageChange])
+    callbacksRef.current = {
+      onLoadSuccess,
+      onFirstPageRendered,
+      onLoadError,
+      onPageChange,
+    }
+  }, [onLoadSuccess, onFirstPageRendered, onLoadError, onPageChange])
 
   const isCurrent = loadState.resolvedUrl === resolvedUrl
   const status = isCurrent ? loadState.status : 'loading'
   const numPages = isCurrent ? loadState.numPages : 0
   const pdfDoc = isCurrent ? loadState.pdfDoc : null
+  const isFirstPageRendered = isCurrent && firstPageUrl === resolvedUrl
 
   useEffect(() => {
     let cancelled = false
@@ -270,7 +283,7 @@ export function PdfCanvasViewer({
   }, [resolvedUrl])
 
   useEffect(() => {
-    if (status !== 'ready' || numPages <= 0) return
+    if (!isFirstPageRendered || numPages <= 0) return
 
     const ratios = new Map<number, number>()
     const observer = new IntersectionObserver(
@@ -303,7 +316,7 @@ export function PdfCanvasViewer({
     }
 
     return () => observer.disconnect()
-  }, [status, numPages])
+  }, [isFirstPageRendered, numPages])
 
   const registerWrapper = (pageNumber: number, el: HTMLDivElement | null) => {
     if (el) {
@@ -313,51 +326,52 @@ export function PdfCanvasViewer({
     }
   }
 
+  const handlePageRendered = (pageNumber: number) => {
+    if (pageNumber === 1) {
+      setFirstPageUrl(resolvedUrl)
+      callbacksRef.current.onFirstPageRendered?.()
+    }
+  }
+
   if (status === 'error') {
     return (
-      <div className="mx-auto my-8 max-w-md rounded-[2px] bg-[#FBF7EE] p-7 text-center text-[#26211E] shadow-[0_22px_55px_rgba(0,0,0,0.48)]">
+      <div className="mx-auto my-8 max-w-md rounded-[2px] bg-[#FBF7EE] p-7 text-center text-[#26211E] shadow-[0_24px_65px_rgba(0,0,0,0.55)]">
         <p className="font-display text-xl font-bold text-[#26211E]">
           Hindi mabuksan ang preview ng sipi
         </p>
         <p className="font-serif prose-filipino mt-2 text-sm leading-relaxed text-[#655A50]">
-          Maaari mong buksan nang direkta ang dokumentong ito sa bagong tab o
-          i-download para mabasa nang buo.
+          Maaari mong buksan nang direkta ang dokumentong ito sa bagong tab upang
+          mabasa nang buo.
         </p>
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-5 flex justify-center">
           <a
             href={resolvedUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-[42px] items-center gap-1.5 bg-[#165344] px-4 py-2 font-sans text-xs font-bold text-[#FBF7EE] transition-colors hover:bg-[#BE3A2C]"
           >
-            <span>Buksan ang PDF sa bagong tab ↗</span>
+            <span>Buksan ang PDF sa bagong tab</span>
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-          </a>
-          <a
-            href={resolvedUrl}
-            download={downloadName ?? `${title}.pdf`}
-            className="inline-flex min-h-[42px] items-center gap-1.5 border border-[#26211E]/25 bg-transparent px-4 py-2 font-sans text-xs font-bold text-[#26211E] transition-colors hover:border-[#BE3A2C] hover:text-[#BE3A2C]"
-          >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>I-download ang PDF</span>
           </a>
         </div>
       </div>
     )
   }
 
+  const pagesToRender = isFirstPageRendered ? numPages : pdfDoc ? 1 : 0
+
   return (
-    <div className="mx-auto flex w-full max-w-[780px] flex-col items-center gap-5 px-3 pb-6 sm:px-6">
-      {status === 'loading' && (
-        <div className="my-12 flex items-center gap-2.5 rounded-full bg-[#FBF7EE]/95 px-5 py-2.5 font-sans text-xs font-semibold text-[#26211E] shadow-lg">
-          <Loader2 className="h-4 w-4 animate-spin text-[#BE3A2C]" aria-hidden="true" />
-          <span>Inihahanda ang sipi…</span>
+    <div className="mx-auto flex w-full max-w-[880px] flex-col items-center gap-6 px-4 pb-16">
+      {!isFirstPageRendered && (
+        <div className="my-20 flex items-center gap-2.5 rounded-full border border-[#FBF7EE]/15 bg-[#1E1A17]/80 px-5 py-2.5 font-sans text-xs font-semibold text-[#FBF7EE] shadow-lg">
+          <Loader2 className="h-4 w-4 animate-spin text-[#E8B53E]" aria-hidden="true" />
+          <span>Inihahanda ang sipi...</span>
         </div>
       )}
 
       {status === 'ready' &&
         pdfDoc &&
-        Array.from({ length: numPages }, (_, idx) => {
+        Array.from({ length: pagesToRender }, (_, idx) => {
           const pageNumber = idx + 1
           return (
             <PdfPageCanvas
@@ -366,10 +380,22 @@ export function PdfCanvasViewer({
               pageNumber={pageNumber}
               totalPages={numPages}
               title={title}
+              isZoomed={isZoomed}
+              onToggleZoom={onToggleZoom}
+              onPageRendered={pageNumber === 1 ? handlePageRendered : undefined}
               registerWrapper={registerWrapper}
             />
           )
         })}
+
+      {isFirstPageRendered && pageCounterLabel && (
+        <p
+          aria-live="polite"
+          className="hidden text-center font-sans text-[11px] font-medium tracking-[0.14em] text-[#FBF7EE]/65 tabular-nums uppercase md:block"
+        >
+          {pageCounterLabel}
+        </p>
+      )}
     </div>
   )
 }

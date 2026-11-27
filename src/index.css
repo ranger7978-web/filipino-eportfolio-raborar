@@ -180,6 +180,23 @@ input[type="search"]::-webkit-search-decoration {
   );
 }
 
+.art-mask-frontispiece {
+  -webkit-mask-image: radial-gradient(
+    ellipse 50% 49% at 50% 46%,
+    #000 50%,
+    rgba(0, 0, 0, 0.72) 70%,
+    rgba(0, 0, 0, 0.22) 86%,
+    transparent 97%
+  );
+  mask-image: radial-gradient(
+    ellipse 50% 49% at 50% 46%,
+    #000 50%,
+    rgba(0, 0, 0, 0.72) 70%,
+    rgba(0, 0, 0, 0.22) 86%,
+    transparent 97%
+  );
+}
+
 /* Accessible skip link */
 .skip-link {
   position: fixed;
