@@ -209,7 +209,7 @@ export function ReadingRoomModal({
         <div
           onPointerDown={handleBackdropPointerDown}
           onPointerUp={handleBackdropPointerUp}
-          className="dark-band fixed inset-0 z-50 flex flex-col bg-[#161311]/82 backdrop-blur-md"
+          className="dark-band fixed inset-0 z-50 flex flex-col bg-[#161311]/88 backdrop-blur-md"
         >
           {/* Render-Gated Watercolor Bloom Behind PDF Stage (Strictly z-0, Below Header) */}
           {showBloom && (
@@ -303,7 +303,7 @@ export function ReadingRoomModal({
           <div
             onPointerDown={handleBackdropPointerDown}
             onPointerUp={handleBackdropPointerUp}
-            className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 py-3 pb-16 md:px-16 md:pb-10"
+            className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-transparent px-2 pt-8 pb-16 md:px-16 md:pt-10 md:pb-10"
           >
             <AnimatePresence mode="wait" initial={false}>
               <motion.div

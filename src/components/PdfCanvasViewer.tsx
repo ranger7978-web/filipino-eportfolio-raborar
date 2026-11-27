@@ -158,8 +158,8 @@ function PdfPageCanvas({
           aria-label={`${title} — Pahina ${pageNumber} ng ${totalPages}`}
           className={
             isZoomed
-              ? 'mx-auto block h-auto w-full max-w-[820px] cursor-zoom-out rounded-[2px] bg-white shadow-[0_24px_65px_rgba(0,0,0,0.55)]'
-              : 'mx-auto block h-auto w-auto max-h-[66vh] max-w-[88vw] cursor-zoom-in rounded-[2px] bg-white shadow-[0_24px_65px_rgba(0,0,0,0.55)] md:max-h-[72vh]'
+              ? 'mx-auto block h-auto w-full max-w-[820px] cursor-zoom-out rounded-[2px] bg-white shadow-[0_22px_40px_-4px_rgba(0,0,0,0.48)]'
+              : 'mx-auto block h-auto w-auto max-h-[66vh] max-w-[88vw] cursor-zoom-in rounded-[2px] bg-white shadow-[0_22px_40px_-4px_rgba(0,0,0,0.48)] md:max-h-[72vh]'
           }
         />
       </button>

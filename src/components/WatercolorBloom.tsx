@@ -75,11 +75,11 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
             ? { duration: 0 }
             : { duration: 0.9, ease: [0.22, 1, 0.36, 1] }
         }
-        className="flex w-[142vw] max-w-[1100px] shrink-0 items-center justify-center overflow-visible"
+        className="flex h-full w-full max-w-[1120px] items-center justify-center overflow-visible"
       >
         <motion.svg
           viewBox="0 0 1120 840"
-          className="h-auto w-full overflow-visible"
+          className="h-full w-full overflow-visible"
           style={{ transformOrigin: 'center center' }}
           animate={
             prefersReduced
