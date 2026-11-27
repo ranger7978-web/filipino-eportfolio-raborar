@@ -219,11 +219,11 @@ export function ReadingRoomModal({
             />
           )}
 
-          {/* Featherlight Top Bar (Eyebrow + Title + Transparent Stamp + Single Close) */}
+          {/* Featherlight Top Bar (Completely Transparent, Borderless, No Shadow) */}
           <header
             onPointerDown={handleBackdropPointerDown}
             onPointerUp={handleBackdropPointerUp}
-            className="relative z-20 mx-auto flex w-full max-w-[960px] shrink-0 items-center justify-between gap-4 px-4 pt-4 pb-2 sm:px-6"
+            className="relative z-20 mx-auto flex w-full max-w-[960px] shrink-0 items-center justify-between gap-4 border-none bg-transparent px-4 pt-4 pb-2 shadow-none sm:px-6"
           >
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-1.5 font-sans text-[10px] font-bold tracking-[0.12em] whitespace-nowrap uppercase sm:gap-2 sm:text-[11px] sm:tracking-[0.16em]">

@@ -100,8 +100,15 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
           }
         >
           <defs>
-            {/* Expanded filter bounds so turbulence & blur never hit a clip edge */}
-            <filter id={filterId} x="-50%" y="-50%" width="200%" height="200%">
+            {/* userSpaceOnUse with generous bounds so turbulence & blur never hit a clip edge */}
+            <filter
+              id={filterId}
+              filterUnits="userSpaceOnUse"
+              x="-600"
+              y="-600"
+              width="2320"
+              height="2040"
+            >
               <feTurbulence
                 type="fractalNoise"
                 baseFrequency="0.014"
@@ -120,11 +127,25 @@ export function WatercolorBloom({ category }: WatercolorBloomProps) {
               <feGaussianBlur in="displaced" stdDeviation="10" />
             </filter>
 
-            <filter id={glowFilterId} x="-50%" y="-50%" width="200%" height="200%">
+            <filter
+              id={glowFilterId}
+              filterUnits="userSpaceOnUse"
+              x="-600"
+              y="-600"
+              width="2320"
+              height="2040"
+            >
               <feGaussianBlur stdDeviation="20" />
             </filter>
 
-            <filter id={splatterFilterId} x="-50%" y="-50%" width="200%" height="200%">
+            <filter
+              id={splatterFilterId}
+              filterUnits="userSpaceOnUse"
+              x="-600"
+              y="-600"
+              width="2320"
+              height="2040"
+            >
               <feGaussianBlur stdDeviation="0.7" />
             </filter>
 
