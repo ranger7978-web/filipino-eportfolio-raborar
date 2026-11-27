@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="13" fill="#165344" />
+  <rect
+    x="4.5"
+    y="4.5"
+    width="55"
+    height="55"
+    rx="9.5"
+    fill="none"
+    stroke="#E8B53E"
+    stroke-opacity="0.48"
+    stroke-width="1.4"
+  />
+  <!-- Archival fountain-pen nib motif in Mangga gold (#E8B53E) -->
+  <path
+    d="M32 10 L46 31.5 L39.5 44 H24.5 L18 31.5 Z"
+    fill="#E8B53E"
+  />
+  <path
+    d="M32 10 V31"
+    stroke="#165344"
+    stroke-width="2.4"
+    stroke-linecap="round"
+  />
+  <circle cx="32" cy="31.5" r="3.4" fill="#165344" />
+  <rect x="22" y="47" width="20" height="4.5" rx="2" fill="#FBF7EE" fill-opacity="0.92" />
+</svg>

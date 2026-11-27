@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { MotionConfig } from 'framer-motion'
 import { ColophonFooter } from './components/ColophonFooter'
 import { HeroMasthead } from './components/HeroMasthead'
@@ -30,10 +30,39 @@ function loadReadIds(): Set<number> {
   return new Set()
 }
 
+function parseOutputFromHash(hash: string): PortfolioOutput | null {
+  const match = /^#blg-(\d{1,2})$/i.exec(hash.trim())
+  if (!match) return null
+  const normalized = match[1].padStart(2, '0')
+  return PORTFOLIO_OUTPUTS.find((item) => item.numberLabel === normalized) ?? null
+}
+
+function getOutputHash(output: PortfolioOutput): string {
+  return `#blg-${output.numberLabel}`
+}
+
 export function App() {
-  const [activeOutput, setActiveOutput] = useState<PortfolioOutput | null>(null)
+  const pushedModalRef = useRef(false)
+  const [activeOutput, setActiveOutput] = useState<PortfolioOutput | null>(() => {
+    if (typeof window === 'undefined') return null
+    return parseOutputFromHash(window.location.hash)
+  })
   const [modalList, setModalList] = useState<PortfolioOutput[]>(PORTFOLIO_OUTPUTS)
-  const [readIds, setReadIds] = useState<Set<number>>(() => loadReadIds())
+  const [readIds, setReadIds] = useState<Set<number>>(() => {
+    const ids = loadReadIds()
+    if (typeof window !== 'undefined') {
+      const initialOutput = parseOutputFromHash(window.location.hash)
+      if (initialOutput && !ids.has(initialOutput.id)) {
+        ids.add(initialOutput.id)
+        try {
+          window.sessionStorage.setItem(READ_STORAGE_KEY, JSON.stringify([...ids]))
+        } catch {
+          // Ignore storage errors
+        }
+      }
+    }
+    return ids
+  })
 
   useEffect(() => {
     const win = window as Window & {
@@ -64,6 +93,27 @@ export function App() {
     })
   }, [])
 
+  // Keep modal synced with browser / Android hardware Back button
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      const hashOutput = parseOutputFromHash(window.location.hash)
+      if (hashOutput) {
+        markAsRead(hashOutput.id)
+        pushedModalRef.current = Boolean(
+          (event.state as { modal?: boolean } | null)?.modal,
+        )
+        setActiveOutput(hashOutput)
+        return
+      }
+
+      pushedModalRef.current = false
+      setActiveOutput(null)
+    }
+
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [markAsRead])
+
   const handleOpenOutput = (
     output: PortfolioOutput,
     visibleList: PortfolioOutput[],
@@ -71,12 +121,50 @@ export function App() {
     markAsRead(output.id)
     setModalList(visibleList)
     setActiveOutput(output)
+
+    const targetHash = getOutputHash(output)
+    if (window.location.hash !== targetHash) {
+      pushedModalRef.current = true
+      window.history.pushState({ modal: true, id: output.id }, '', targetHash)
+    }
   }
 
-  const handleSelectOutput = (next: PortfolioOutput) => {
-    markAsRead(next.id)
-    setActiveOutput(next)
-  }
+  const handleSelectOutput = useCallback(
+    (next: PortfolioOutput) => {
+      markAsRead(next.id)
+      setActiveOutput(next)
+
+      const targetHash = getOutputHash(next)
+      if (window.location.hash !== targetHash) {
+        const currentState =
+          (window.history.state as { modal?: boolean } | null) ?? {}
+        window.history.replaceState(
+          { ...currentState, modal: pushedModalRef.current, id: next.id },
+          '',
+          targetHash,
+        )
+      }
+    },
+    [markAsRead],
+  )
+
+  const handleCloseModal = useCallback(() => {
+    setActiveOutput(null)
+
+    if (pushedModalRef.current) {
+      pushedModalRef.current = false
+      window.history.back()
+      return
+    }
+
+    if (parseOutputFromHash(window.location.hash)) {
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}`,
+      )
+    }
+  }, [])
 
   return (
     <MotionConfig reducedMotion="user">
@@ -129,7 +217,7 @@ export function App() {
           activeOutput={activeOutput}
           visibleOutputs={modalList}
           onSelectOutput={handleSelectOutput}
-          onClose={() => setActiveOutput(null)}
+          onClose={handleCloseModal}
         />
       </div>
     </MotionConfig>

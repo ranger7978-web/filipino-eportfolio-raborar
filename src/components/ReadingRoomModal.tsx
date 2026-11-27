@@ -31,6 +31,7 @@ export function ReadingRoomModal({
   const prefersReduced = useReducedMotion()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const pressedBackdropRef = useRef(false)
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null)
   const [direction, setDirection] = useState<number>(1)
   const [waxArtError, setWaxArtError] = useState(false)
   const [zoomedDocId, setZoomedDocId] = useState<number | null>(null)
@@ -190,6 +191,37 @@ export function ReadingRoomModal({
     pressedBackdropRef.current = false
   }
 
+  const handleStageTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (isZoomed || e.touches.length !== 1) {
+      swipeStartRef.current = null
+      return
+    }
+    const touch = e.touches[0]
+    swipeStartRef.current = { x: touch.clientX, y: touch.clientY }
+  }
+
+  const handleStageTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current
+    swipeStartRef.current = null
+    if (!start || isZoomed || e.changedTouches.length !== 1) return
+
+    const touch = e.changedTouches[0]
+    const deltaX = touch.clientX - start.x
+    const deltaY = touch.clientY - start.y
+
+    if (Math.abs(deltaX) <= Math.abs(deltaY) * 1.5) return
+
+    if (deltaX < -60 && nextOutput) {
+      goNext()
+    } else if (deltaX > 60 && prevOutput) {
+      goPrev()
+    }
+  }
+
+  const handleStageTouchCancel = () => {
+    swipeStartRef.current = null
+  }
+
   const desktopPageLabel =
     activeOutput?.pdfAvailable && totalPages > 0 && !hasError
       ? `Pahina ${currentPage} / ${totalPages}`
@@ -314,6 +346,9 @@ export function ReadingRoomModal({
           <div
             onPointerDown={handleBackdropPointerDown}
             onPointerUp={handleBackdropPointerUp}
+            onTouchStart={handleStageTouchStart}
+            onTouchEnd={handleStageTouchEnd}
+            onTouchCancel={handleStageTouchCancel}
             className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-transparent px-2 pt-8 pb-16 md:px-16 md:pt-10 md:pb-10"
           >
             <AnimatePresence mode="wait" initial={false}>

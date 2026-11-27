@@ -501,7 +501,9 @@ export function TalaanSection({ onOpenOutput, readIds }: TalaanSectionProps) {
           {filteredOutputs.length === 0 ? (
             <div className="border-b border-[#26211E]/20 py-14 text-center">
               <p className="font-display text-2xl font-bold text-[#26211E]">
-                Walang nahanap na sulatin
+                {searchQuery.trim()
+                  ? `Walang nahanap na sulatin para sa '${searchQuery.trim()}'.`
+                  : 'Walang nahanap na sulatin'}
               </p>
               <p className="font-serif mt-2 text-base italic text-[#655A50]">
                 Subukang baguhin ang iyong kategorya, estado, o salitang hinahanap.
@@ -512,7 +514,7 @@ export function TalaanSection({ onOpenOutput, readIds }: TalaanSectionProps) {
                 className="mt-5 inline-flex min-h-[44px] cursor-pointer items-center gap-2 border-b-2 border-[#BE3A2C] pb-1 font-sans text-xs font-bold tracking-[0.14em] text-[#BE3A2C] uppercase hover:text-[#26211E]"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Ipakita ang Lahat ({PORTFOLIO_OUTPUTS.length})</span>
+                <span>Ipakita lahat ({PORTFOLIO_OUTPUTS.length})</span>
               </button>
             </div>
           ) : selectedCategory === 'Lahat' ? (
