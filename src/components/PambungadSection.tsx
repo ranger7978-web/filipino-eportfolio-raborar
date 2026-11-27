@@ -1,53 +1,74 @@
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion'
 import { AnimatedSignature } from './AnimatedSignature'
+import { LetterpressHeading } from './LetterpressHeading'
+import { ParallaxMarginArt } from './ParallaxMarginArt'
 
 export function PambungadSection() {
   const prefersReduced = useReducedMotion()
+
+  const rawRotateX = useMotionValue(0)
+  const rawRotateY = useMotionValue(0)
+  const rotateX = useSpring(rawRotateX, { stiffness: 220, damping: 22 })
+  const rotateY = useSpring(rawRotateY, { stiffness: 220, damping: 22 })
+
+  const handleBookplateMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (prefersReduced) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const px = (e.clientX - rect.left) / rect.width - 0.5
+    const py = (e.clientY - rect.top) / rect.height - 0.5
+    rawRotateY.set(px * 4)
+    rawRotateX.set(-py * 4)
+  }
+
+  const handleBookplateLeave = () => {
+    rawRotateX.set(0)
+    rawRotateY.set(0)
+  }
 
   return (
     <section
       id="pambungad"
       tabIndex={-1}
       aria-labelledby="heading-pambungad"
-      className="w-full bg-[#F6EFE2] py-20 md:py-28"
+      className="relative w-full overflow-x-clip bg-[#F6EFE2] py-20 md:py-28"
     >
+      <ParallaxMarginArt baybayin="ᜉᜋ᜔ᜊᜓᜅᜇ᜔" tone="dark" side="right" />
+
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-14">
           {/* Left 4 Columns: Sticky Editorial Margin with Author Bookplate */}
           <aside className="lg:col-span-4 lg:sticky lg:top-24 lg:self-start">
-            <div className="flex items-baseline gap-3">
-              <span
-                aria-hidden="true"
-                className="font-display text-4xl font-bold italic text-[#BE3A2C] sm:text-5xl"
-              >
-                I
-              </span>
-              <span
-                lang="tl"
-                aria-hidden="true"
-                className="font-baybayin text-xl tracking-[0.2em] text-[#165344]"
-              >
-                ᜉᜋ᜔ᜊᜓᜅᜇ᜔
-              </span>
-            </div>
-
-            <h2
+            <LetterpressHeading
               id="heading-pambungad"
-              className="font-display mt-3 text-3xl leading-tight font-bold text-[#26211E] sm:text-4xl"
-            >
-              Bahagi I — Pambungad na Liham
-            </h2>
+              numeral="I"
+              baybayin="ᜉᜋ᜔ᜊᜓᜅᜇ᜔"
+              title="Bahagi I — Pambungad na Liham"
+            />
 
-            {/* Philippine Literary Bookplate ("Ang May-Akda") */}
+            {/* Philippine Literary Bookplate ("Ang May-Akda") with 3D Paper Tilt */}
             <motion.figure
               initial={prefersReduced ? false : { opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 'some' }}
               transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+              onMouseMove={handleBookplateMove}
+              onMouseLeave={handleBookplateLeave}
+              style={
+                prefersReduced
+                  ? undefined
+                  : { perspective: 700 }
+              }
               className="mx-auto mt-5 max-w-[205px] lg:mx-0"
             >
-              <div className="relative border border-[#1E6F5C]/60 p-1.5">
-                {/* Corner diamond ticks */}
+              <motion.div
+                style={
+                  prefersReduced
+                    ? undefined
+                    : { rotateX, rotateY, transformStyle: 'preserve-3d' }
+                }
+                className="relative border border-[#1E6F5C]/60 p-1.5"
+              >
+                {/* Inabel corner diamond ticks */}
                 <span aria-hidden="true" className="absolute -top-2 -left-1.5 text-[10px] leading-none text-[#9A6B2F]">◇</span>
                 <span aria-hidden="true" className="absolute -top-2 -right-1.5 text-[10px] leading-none text-[#9A6B2F]">◇</span>
                 <span aria-hidden="true" className="absolute -bottom-2 -left-1.5 text-[10px] leading-none text-[#9A6B2F]">◇</span>
@@ -63,7 +84,7 @@ export function PambungadSection() {
                     className="h-auto w-full object-cover object-top mix-blend-multiply"
                   />
                 </div>
-              </div>
+              </motion.div>
               <figcaption className="mt-2.5 text-center font-sans text-[10px] font-bold tracking-[0.16em] text-[#655A50] uppercase">
                 Gian Franco P. Raborar · May-akda
               </figcaption>

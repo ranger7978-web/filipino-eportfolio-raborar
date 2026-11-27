@@ -1,6 +1,8 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { AnimatedSignature } from './AnimatedSignature'
 import { FilipinoTrimDivider } from './FilipinoTrimDivider'
+import { LetterpressHeading } from './LetterpressHeading'
+import { ParallaxMarginArt } from './ParallaxMarginArt'
 
 export function RepleksyonSection() {
   const prefersReduced = useReducedMotion()
@@ -10,34 +12,23 @@ export function RepleksyonSection() {
       id="repleksyon"
       tabIndex={-1}
       aria-labelledby="heading-repleksyon"
-      className="dark-band w-full bg-[#6E231C] py-20 text-[#FAF4E8] md:py-28"
+      className="dark-band relative w-full overflow-x-clip bg-[#6E231C] py-20 text-[#FAF4E8] md:py-28"
     >
+      <ParallaxMarginArt baybayin="ᜉᜄ᜔ᜈᜒᜈᜒᜎᜌ᜔" tone="light" side="right" />
+
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-14">
           {/* Left 4 Columns: Margin Title + Vignette */}
           <aside className="lg:col-span-4 lg:sticky lg:top-24 lg:self-start">
-            <div className="flex items-baseline gap-3">
-              <span
-                aria-hidden="true"
-                className="font-display text-4xl font-bold italic text-[#E8B53E] sm:text-5xl"
-              >
-                IV
-              </span>
-              <span
-                lang="tl"
-                aria-hidden="true"
-                className="font-baybayin text-xl tracking-[0.2em] text-[#E8B53E]"
-              >
-                ᜉᜄ᜔ᜈᜒᜈᜒᜎᜌ᜔
-              </span>
-            </div>
-
-            <h2
+            <LetterpressHeading
               id="heading-repleksyon"
-              className="font-display mt-3 text-3xl leading-tight font-bold text-[#FAF4E8] sm:text-4xl"
-            >
-              Bahagi IV — Repleksyon at Pagtatapos
-            </h2>
+              numeral="IV"
+              baybayin="ᜉᜄ᜔ᜈᜒᜈᜒᜎᜌ᜔"
+              title="Bahagi IV — Repleksyon at Pagtatapos"
+              numeralClassName="text-[#E8B53E]"
+              baybayinClassName="text-[#E8B53E]"
+              titleClassName="text-[#FAF4E8]"
+            />
 
             <p className="font-serif mt-4 text-lg italic text-[#E8B53E]">
               Sa Likod ng Bawat Pahina: Pagninilay sa Ikalawang Termino
@@ -87,11 +78,16 @@ export function RepleksyonSection() {
               bahagi ng disiplina tungo sa mas malinaw na pagpapahayag.
             </p>
 
-            {/* Centered Editorial Pull-Quote framed by Filigree Trim Dividers */}
+            {/* Centered Editorial Pull-Quote framed by Filigree Trim Dividers & Inabel Corner Ticks */}
             <div className="pt-8">
               <FilipinoTrimDivider tone="dark" className="mb-8" />
 
-              <blockquote className="px-2 text-center sm:px-6">
+              <blockquote className="relative px-4 py-4 text-center sm:px-8">
+                <span aria-hidden="true" className="absolute top-0 left-0 text-xs text-[#E8B53E]/80">◇</span>
+                <span aria-hidden="true" className="absolute top-0 right-0 text-xs text-[#E8B53E]/80">◇</span>
+                <span aria-hidden="true" className="absolute bottom-0 left-0 text-xs text-[#E8B53E]/80">◇</span>
+                <span aria-hidden="true" className="absolute right-0 bottom-0 text-xs text-[#E8B53E]/80">◇</span>
+
                 <p className="font-display text-2xl leading-[1.45] font-medium italic text-[#FAF4E8] sm:text-[27px]">
                   “Baon ko sa pagtatapos ng asignaturang ito ang isang mahalagang aral:
                   anuman ang larangang tahakin sa hinaharap—maging sa agham, negosyo, o

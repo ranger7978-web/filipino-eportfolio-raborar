@@ -1,53 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import {
-  ArrowLeft,
-  ArrowRight,
-  Calendar,
-  Download,
-  ExternalLink,
-  X,
-} from 'lucide-react'
+import { ArrowLeft, ArrowRight, Download, X } from 'lucide-react'
 import type { PortfolioOutput } from '../data/outputs'
+import { PdfCanvasViewer } from './PdfCanvasViewer'
 import { PendingStampGraphic } from './PendingStampGraphic'
 import { ScoreStamp } from './ScoreStamp'
+import { WatercolorBloom } from './WatercolorBloom'
 
 interface ReadingRoomModalProps {
   activeOutput: PortfolioOutput | null
   visibleOutputs: PortfolioOutput[]
   onSelectOutput: (output: PortfolioOutput) => void
   onClose: () => void
-}
-
-let cachedSupportsDisplayTransition: boolean | undefined
-
-function canTransitionDisplay(): boolean {
-  if (cachedSupportsDisplayTransition !== undefined) {
-    return cachedSupportsDisplayTransition
-  }
-  if (
-    typeof window === 'undefined' ||
-    !window.CSS?.supports?.('transition-behavior', 'allow-discrete') ||
-    !document.body
-  ) {
-    return false
-  }
-  const probe = document.createElement('div')
-  probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;'
-  document.body.appendChild(probe)
-  void getComputedStyle(probe).display
-  probe.style.display = 'none'
-  cachedSupportsDisplayTransition = getComputedStyle(probe).display === 'block'
-  probe.remove()
-  return cachedSupportsDisplayTransition
-}
-
-function supportsTopLayerExit(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    Boolean(window.CSS?.supports?.('overlay', 'auto')) &&
-    canTransitionDisplay()
-  )
 }
 
 export function ReadingRoomModal({
@@ -59,6 +23,24 @@ export function ReadingRoomModal({
   const prefersReduced = useReducedMotion()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [direction, setDirection] = useState<number>(1)
+  const [pageProgress, setPageProgress] = useState<{
+    docId: number
+    current: number
+    total: number
+  }>({
+    docId: -1,
+    current: 1,
+    total: 1,
+  })
+
+  const currentPage =
+    activeOutput && pageProgress.docId === activeOutput.id
+      ? pageProgress.current
+      : 1
+  const totalPages =
+    activeOutput && pageProgress.docId === activeOutput.id
+      ? pageProgress.total
+      : 1
 
   const currentIndex = activeOutput
     ? visibleOutputs.findIndex((item) => item.id === activeOutput.id)
@@ -75,24 +57,11 @@ export function ReadingRoomModal({
     ? `${import.meta.env.BASE_URL}docs/${activeOutput.slug}.pdf`
     : ''
 
-  const closeTopLayer = useCallback(async () => {
+  const closeStage = useCallback(() => {
     const dialog = dialogRef.current
-    if (!dialog || !dialog.open) return
-
-    if (!supportsTopLayerExit()) {
-      dialog.setAttribute('data-closing', '')
-      const animations = dialog.getAnimations({ subtree: true })
-      if (animations.length > 0) {
-        await Promise.race([
-          Promise.allSettled(animations.map((a) => a.finished)),
-          new Promise((r) => setTimeout(r, 350)),
-        ])
-      }
-      if (!dialog.hasAttribute('data-closing')) return
-      dialog.removeAttribute('data-closing')
+    if (dialog && dialog.open) {
+      dialog.close()
     }
-
-    dialog.close()
   }, [])
 
   // Open/close native <dialog> when activeOutput changes
@@ -101,7 +70,6 @@ export function ReadingRoomModal({
     if (!dialog) return
 
     if (activeOutput) {
-      dialog.removeAttribute('data-closing')
       if (!dialog.open) {
         dialog.showModal()
       }
@@ -109,53 +77,6 @@ export function ReadingRoomModal({
       dialog.close()
     }
   }, [activeOutput])
-
-  // Intercept native cancel (Esc / closedby) to allow exit transition fallback
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-
-    const handleCancel = (event: Event) => {
-      event.preventDefault()
-      void closeTopLayer()
-    }
-
-    dialog.addEventListener('cancel', handleCancel)
-    return () => dialog.removeEventListener('cancel', handleCancel)
-  }, [closeTopLayer])
-
-  // Light-dismiss fallback for browsers without <dialog closedby="any">
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return
-
-    const outside = (e: PointerEvent) => {
-      const r = dialog.getBoundingClientRect()
-      return (
-        e.clientX < r.left ||
-        e.clientX > r.right ||
-        e.clientY < r.top ||
-        e.clientY > r.bottom
-      )
-    }
-
-    let pressedOutside = false
-    const onPointerDown = (e: PointerEvent) => {
-      pressedOutside = outside(e)
-    }
-    const onPointerUp = (e: PointerEvent) => {
-      if (pressedOutside && outside(e)) {
-        void closeTopLayer()
-      }
-    }
-
-    dialog.addEventListener('pointerdown', onPointerDown)
-    dialog.addEventListener('pointerup', onPointerUp)
-    return () => {
-      dialog.removeEventListener('pointerdown', onPointerDown)
-      dialog.removeEventListener('pointerup', onPointerUp)
-    }
-  }, [closeTopLayer])
 
   const goPrev = useCallback(() => {
     if (!prevOutput) return
@@ -169,7 +90,7 @@ export function ReadingRoomModal({
     onSelectOutput(nextOutput)
   }, [nextOutput, onSelectOutput])
 
-  // ArrowLeft / ArrowRight navigation while modal is open
+  // ArrowLeft / ArrowRight navigation while stage is open
   useEffect(() => {
     if (!activeOutput) return
 
@@ -191,6 +112,20 @@ export function ReadingRoomModal({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [activeOutput, prevOutput, nextOutput, goPrev, goNext])
 
+  const activeDocId = activeOutput?.id ?? -1
+  const handlePageProgress = useCallback(
+    (current: number, total: number) => {
+      setPageProgress((prev) =>
+        prev.docId === activeDocId &&
+        prev.current === current &&
+        prev.total === total
+          ? prev
+          : { docId: activeDocId, current, total },
+      )
+    },
+    [activeDocId],
+  )
+
   return (
     <dialog
       ref={dialogRef}
@@ -202,88 +137,102 @@ export function ReadingRoomModal({
         }
         onClose()
       }}
-      className="folio-dialog"
+      className="folio-stage-dialog"
     >
       {activeOutput && (
-        <div className="flex max-h-[90dvh] w-full flex-col overflow-hidden border border-[#26211E]/25 bg-[#FBF7EE] shadow-[0_24px_60px_rgba(24,18,15,0.38)]">
-          {/* Editorial Top Band */}
-          <div className="dark-band flex flex-wrap items-center justify-between gap-2 border-b border-[#E8B53E]/30 bg-[#165344] px-5 py-2.5 text-[#FBF6EC]">
-            <div className="flex items-center gap-2.5 font-sans text-[11px] font-semibold tracking-[0.14em] uppercase">
-              <span className="text-[#E8B53E]">Blg. {activeOutput.numberLabel}</span>
-              <span aria-hidden="true" className="opacity-50">
-                ·
-              </span>
-              <span>{activeOutput.category}</span>
-              {activeOutput.date && (
-                <>
-                  <span aria-hidden="true" className="opacity-50">
-                    ·
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Calendar className="h-3.5 w-3.5 text-[#E8B53E]" aria-hidden="true" />
-                    {activeOutput.date}
-                  </span>
-                </>
-              )}
-            </div>
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              closeStage()
+            }
+          }}
+          className="dark-band fixed inset-0 z-50 flex flex-col bg-[#1B1714]/72 backdrop-blur-md"
+        >
+          {/* Organic Watercolor Bloom Behind PDF Column */}
+          <WatercolorBloom category={activeOutput.category} docKey={activeOutput.id} />
 
-            <span className="font-sans text-[11px] font-semibold tracking-[0.16em] text-[#E8B53E] uppercase">
-              Silid-Basahan
-            </span>
-          </div>
-
-          {/* Modal Header */}
-          <div className="flex flex-col gap-3 border-b border-[#26211E]/15 bg-[#F6EFE2] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          {/* Weightless Floating Top Bar (Transparent, No Box) */}
+          <header
+            onClick={(e) => {
+              if (e.target === e.currentTarget) closeStage()
+            }}
+            className="relative z-10 mx-auto flex w-full max-w-[960px] shrink-0 items-start justify-between gap-4 px-4 pt-4 pb-3 sm:px-6"
+          >
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-3">
-                <h1
-                  id="modal-output-title"
-                  className="font-display text-xl leading-snug font-bold text-[#26211E] sm:text-2xl"
-                >
-                  {activeOutput.title}
-                </h1>
-                <ScoreStamp
-                  score={activeOutput.score}
-                  status={activeOutput.status}
-                  statusLabel={activeOutput.statusLabel}
-                  index={activeOutput.id}
-                />
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="font-sans text-[11px] font-bold tracking-[0.18em] text-[#E8B53E] uppercase">
+                  BLG. {activeOutput.numberLabel}
+                </span>
+                <span aria-hidden="true" className="text-[#FBF7EE]/40">
+                  ·
+                </span>
+                <span className="font-sans text-[11px] font-semibold tracking-[0.12em] text-[#FBF7EE]/80 uppercase">
+                  {activeOutput.category}
+                </span>
+                <span className="inline-block bg-[#FBF7EE] px-1.5 py-0.5 shadow-sm">
+                  <ScoreStamp
+                    score={activeOutput.score}
+                    status={activeOutput.status}
+                    statusLabel={activeOutput.statusLabel}
+                    index={activeOutput.id}
+                  />
+                </span>
               </div>
-              <p className="font-serif mt-1 text-sm leading-relaxed text-[#655A50]">
+
+              <h1
+                id="modal-output-title"
+                className="font-display mt-1 text-lg leading-snug font-bold text-[#FBF7EE] sm:text-2xl"
+              >
+                {activeOutput.title}
+              </h1>
+
+              <p className="font-serif mt-0.5 hidden truncate text-sm text-[#FBF7EE]/75 md:block">
                 {activeOutput.summary}
               </p>
             </div>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-3">
+            {/* Circular Floating Download & Close Controls */}
+            <div className="flex shrink-0 items-center gap-2.5 pt-1">
               {activeOutput.pdfAvailable && (
                 <a
                   href={pdfUrl}
                   download={`${activeOutput.slug}.pdf`}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 border border-[#165344] bg-[#165344] px-3.5 py-1.5 font-sans text-xs font-semibold tracking-wide text-[#FBF6EC] transition-colors hover:bg-[#BE3A2C] hover:border-[#BE3A2C]"
+                  aria-label={`I-download ang PDF para sa ${activeOutput.title}`}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#FBF7EE]/15 text-[#FBF7EE] backdrop-blur-sm transition-colors hover:bg-[#E8B53E] hover:text-[#26211E]"
                 >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>I-download ang PDF</span>
+                  <Download className="h-4 w-4" aria-hidden="true" />
                 </a>
               )}
 
               <button
                 type="button"
                 autoFocus
-                onClick={() => void closeTopLayer()}
+                onClick={closeStage}
                 aria-label="Isara ang silid-basahan"
-                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 border border-[#26211E]/30 bg-transparent px-3.5 py-1.5 font-sans text-xs font-semibold text-[#26211E] transition-colors hover:border-[#BE3A2C] hover:text-[#BE3A2C]"
+                className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#FBF7EE]/15 text-[#FBF7EE] backdrop-blur-sm transition-colors hover:bg-[#BE3A2C] hover:text-[#FBF7EE]"
               >
-                <X className="h-4 w-4" aria-hidden="true" />
-                <span>Isara</span>
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
-          </div>
+          </header>
 
-          {/* Modal Body with Folio Crossfade */}
-          <div className="min-h-0 flex-1 overflow-y-auto bg-[#EFE4CE]/65 p-4 sm:p-6">
+          {/* Centered Scrollable PDF Stage */}
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                closeStage()
+              }
+            }}
+            className="relative z-10 min-h-0 flex-1 overflow-y-auto py-3 pb-24"
+          >
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={activeOutput.id}
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) {
+                    closeStage()
+                  }
+                }}
                 initial={
                   prefersReduced
                     ? { opacity: 1 }
@@ -295,99 +244,92 @@ export function ReadingRoomModal({
                     ? { opacity: 0 }
                     : { opacity: 0, x: direction * -20 }
                 }
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                className="flex flex-col gap-3"
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               >
                 {!activeOutput.pdfAvailable ? (
-                  <div className="mx-auto my-auto flex max-w-lg flex-col items-center px-4 py-8 text-center">
+                  <div className="mx-auto my-8 flex max-w-md flex-col items-center rounded-[2px] bg-[#FBF7EE] p-7 text-center text-[#26211E] shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
                     <PendingStampGraphic />
-                    <h2 className="font-display mt-5 text-2xl font-bold text-[#26211E]">
+                    <h2 className="font-display mt-5 text-xl font-bold text-[#26211E]">
                       Naipasa sa Guro · Hinihintay ang Digital na Scan
                     </h2>
-                    <p className="font-serif prose-filipino mt-2.5 text-base leading-relaxed text-[#655A50]">
+                    <p className="font-serif prose-filipino mt-2 text-sm leading-relaxed text-[#655A50]">
                       Ang pisikal na sipi ng{' '}
-                      <strong className="text-[#26211E]">
-                        {activeOutput.title}
-                      </strong>{' '}
-                      ay naipasa na sa guro at ilalakip sa arkibong ito bilang{' '}
-                      <code className="border border-[#26211E]/20 bg-[#FBF7EE] px-1.5 py-0.5 font-mono text-xs text-[#26211E]">
+                      <strong className="text-[#26211E]">{activeOutput.title}</strong>{' '}
+                      ay naipasa na sa guro at ilalakip bilang{' '}
+                      <code className="border border-[#26211E]/20 bg-[#F6EFE2] px-1.5 py-0.5 font-mono text-xs text-[#26211E]">
                         /docs/{activeOutput.slug}.pdf
                       </code>{' '}
                       sa sandaling ma-scan.
                     </p>
                   </div>
                 ) : (
-                  <>
-                    {/* Mobile-friendly direct PDF fallback link */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#26211E]/15 pb-2 text-xs">
-                      <span className="font-serif italic text-[#655A50]">
-                        Hindi lumalabas ang preview sa iyong browser o telepono?
-                      </span>
-                      <a
-                        href={pdfUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-sans font-bold text-[#165344] underline decoration-[#BE3A2C]/60 underline-offset-4 hover:text-[#BE3A2C]"
-                      >
-                        <span>Buksan nang direkta ang PDF</span>
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                      </a>
-                    </div>
-
-                    <iframe
-                      title={`Preview ng PDF: ${activeOutput.title}`}
-                      src={`${pdfUrl}#toolbar=0&view=FitH`}
-                      className="h-[46dvh] min-h-[280px] max-h-[500px] w-full shrink-0 border border-[#26211E]/25 bg-white sm:h-[52dvh]"
-                    />
-                  </>
+                  <PdfCanvasViewer
+                    url={pdfUrl}
+                    title={activeOutput.title}
+                    onPageProgress={handlePageProgress}
+                  />
                 )}
               </motion.div>
             </AnimatePresence>
           </div>
 
-          {/* Modal Footer: Prev / Next Folio Controls */}
-          <div className="grid grid-cols-1 divide-y divide-[#26211E]/15 border-t border-[#26211E]/15 bg-[#FBF7EE] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-            <button
-              type="button"
-              disabled={!prevOutput}
-              onClick={goPrev}
-              className={`flex min-h-[52px] items-center gap-3 px-5 py-3 text-left font-sans transition-colors ${
-                prevOutput
-                  ? 'cursor-pointer text-[#26211E] hover:bg-[#F6EFE2] hover:text-[#BE3A2C]'
-                  : 'cursor-not-allowed text-[#655A50]/50'
-              }`}
+          {/* Bottom Floating Navigation Pill */}
+          <div className="pointer-events-none fixed inset-x-0 bottom-5 z-20 flex justify-center px-4">
+            <nav
+              aria-label="Paglipat ng dokumento"
+              className="pointer-events-auto inline-flex max-w-full items-center gap-3 rounded-full bg-[#FBF7EE]/92 px-4 py-2 text-[#26211E] shadow-lg backdrop-blur-md sm:gap-5 sm:px-5"
             >
-              <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <div className="min-w-0">
-                <span className="block text-[10px] font-bold tracking-[0.14em] uppercase opacity-75">
-                  Nakaraan
+              <button
+                type="button"
+                disabled={!prevOutput}
+                onClick={goPrev}
+                className={`inline-flex min-h-[36px] items-center gap-1.5 font-sans text-xs font-bold transition-colors ${
+                  prevOutput
+                    ? 'cursor-pointer text-[#26211E] hover:text-[#BE3A2C]'
+                    : 'cursor-not-allowed text-[#655A50]/45'
+                }`}
+              >
+                <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  {prevOutput ? `Blg. ${prevOutput.numberLabel}` : 'Una'}
                 </span>
-                <span className="font-display block truncate text-sm font-semibold">
-                  {prevOutput ? `${prevOutput.numberLabel}. ${prevOutput.title}` : 'Unang Sulatin'}
-                </span>
-              </div>
-            </button>
+                {prevOutput && (
+                  <span className="hidden max-w-[140px] truncate font-serif font-normal text-[#655A50] md:inline">
+                    · {prevOutput.title}
+                  </span>
+                )}
+              </button>
 
-            <button
-              type="button"
-              disabled={!nextOutput}
-              onClick={goNext}
-              className={`flex min-h-[52px] items-center justify-end gap-3 px-5 py-3 text-right font-sans transition-colors ${
-                nextOutput
-                  ? 'cursor-pointer text-[#26211E] hover:bg-[#F6EFE2] hover:text-[#BE3A2C]'
-                  : 'cursor-not-allowed text-[#655A50]/50'
-              }`}
-            >
-              <div className="min-w-0">
-                <span className="block text-[10px] font-bold tracking-[0.14em] uppercase opacity-75">
-                  Susunod
+              <span
+                aria-live="polite"
+                className="border-x border-[#26211E]/15 px-3 font-sans text-[11px] font-semibold whitespace-nowrap text-[#655A50]"
+              >
+                {activeOutput.pdfAvailable
+                  ? `Pahina ${currentPage} / ${totalPages}`
+                  : 'Walang PDF'}
+              </span>
+
+              <button
+                type="button"
+                disabled={!nextOutput}
+                onClick={goNext}
+                className={`inline-flex min-h-[36px] items-center gap-1.5 font-sans text-xs font-bold transition-colors ${
+                  nextOutput
+                    ? 'cursor-pointer text-[#26211E] hover:text-[#BE3A2C]'
+                    : 'cursor-not-allowed text-[#655A50]/45'
+                }`}
+              >
+                {nextOutput && (
+                  <span className="hidden max-w-[140px] truncate font-serif font-normal text-[#655A50] md:inline">
+                    {nextOutput.title} ·
+                  </span>
+                )}
+                <span>
+                  {nextOutput ? `Blg. ${nextOutput.numberLabel}` : 'Huli'}
                 </span>
-                <span className="font-display block truncate text-sm font-semibold">
-                  {nextOutput ? `${nextOutput.numberLabel}. ${nextOutput.title}` : 'Huling Sulatin'}
-                </span>
-              </div>
-              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </button>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </button>
+            </nav>
           </div>
         </div>
       )}

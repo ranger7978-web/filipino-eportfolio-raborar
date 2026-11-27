@@ -1,8 +1,11 @@
+import { useId } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { RUBRIC_CRITERIA } from '../data/outputs'
+import { LetterpressHeading } from './LetterpressHeading'
 
 export function PagtatayaSection() {
   const prefersReduced = useReducedMotion()
+  const sealPathId = useId()
 
   return (
     <section
@@ -14,30 +17,14 @@ export function PagtatayaSection() {
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         {/* Section Header */}
         <div className="flex flex-col justify-between gap-6 border-b border-[#26211E]/20 pb-8 md:flex-row md:items-end">
-          <div>
-            <div className="flex items-baseline gap-3">
-              <span
-                aria-hidden="true"
-                className="font-display text-4xl font-bold italic text-[#165344] sm:text-5xl"
-              >
-                III
-              </span>
-              <span
-                lang="tl"
-                aria-hidden="true"
-                className="font-baybayin text-xl tracking-[0.2em] text-[#BE3A2C]"
-              >
-                ᜉᜄ᜔ᜆᜆᜌ
-              </span>
-            </div>
-
-            <h2
-              id="heading-pagtataya"
-              className="font-display mt-3 text-3xl leading-tight font-bold text-[#26211E] sm:text-4xl"
-            >
-              Bahagi III — Tseklist at Sariling Pagtataya
-            </h2>
-          </div>
+          <LetterpressHeading
+            id="heading-pagtataya"
+            numeral="III"
+            baybayin="ᜉᜄ᜔ᜆᜆᜌ"
+            title="Bahagi III — Tseklist at Sariling Pagtataya"
+            numeralClassName="text-[#165344]"
+            baybayinClassName="text-[#BE3A2C]"
+          />
 
           <p className="font-sans text-xs leading-relaxed font-medium tracking-wide text-[#655A50] md:text-right">
             <strong className="text-[#165344]">4</strong> – Napakahusay ·{' '}
@@ -47,7 +34,7 @@ export function PagtatayaSection() {
           </p>
         </div>
 
-        {/* Typographic Assessment Ledger (Unboxed, Hairline Rules, Oversized Serif Scores) */}
+        {/* Typographic Assessment Ledger */}
         <motion.div
           initial={prefersReduced ? false : { opacity: 0, y: 14 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -96,13 +83,77 @@ export function PagtatayaSection() {
             <tfoot>
               <tr className="border-t-2 border-b-2 border-[#165344]">
                 <td colSpan={3} className="py-6">
-                  <div className="flex flex-wrap items-baseline justify-between gap-3">
-                    <span className="font-display text-xl font-bold text-[#165344] sm:text-2xl">
-                      Kabuuang Sariling Pagtataya: 20 / 20 — Napakahusay
-                    </span>
-                    <span className="font-sans text-xs font-bold tracking-[0.16em] text-[#BE3A2C] uppercase">
-                      Katumbas: 100%
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <span className="font-display block text-xl font-bold text-[#165344] sm:text-2xl">
+                        Kabuuang Sariling Pagtataya: 20 / 20 — Napakahusay
+                      </span>
+                      <span className="font-sans mt-1 block text-xs font-bold tracking-[0.16em] text-[#BE3A2C] uppercase">
+                        Katumbas: 100%
+                      </span>
+                    </div>
+
+                    {/* Animated Selyo Archival Stamp */}
+                    <motion.div
+                      aria-hidden="true"
+                      initial={
+                        prefersReduced
+                          ? { opacity: 1, scale: 1, rotate: -6 }
+                          : { opacity: 0, scale: 1.3, rotate: -14 }
+                      }
+                      whileInView={{ opacity: 1, scale: 1, rotate: -6 }}
+                      viewport={{ once: true, amount: 0.4 }}
+                      transition={{ type: 'spring', stiffness: 320, damping: 20 }}
+                      className="shrink-0"
+                    >
+                      <svg viewBox="0 0 120 120" className="h-20 w-20 sm:h-24 sm:w-24">
+                        <defs>
+                          <path
+                            id={sealPathId}
+                            d="M 60, 60 m -40, 0 a 40,40 0 1,1 80,0 a 40,40 0 1,1 -80,0"
+                          />
+                        </defs>
+                        <circle
+                          cx="60"
+                          cy="60"
+                          r="55"
+                          fill="none"
+                          stroke="#BE3A2C"
+                          strokeWidth="2"
+                        />
+                        <circle
+                          cx="60"
+                          cy="60"
+                          r="50"
+                          fill="none"
+                          stroke="#BE3A2C"
+                          strokeWidth="0.9"
+                          strokeDasharray="2 2"
+                        />
+                        <text
+                          fill="#BE3A2C"
+                          fontSize="7.4"
+                          fontWeight="700"
+                          fontFamily="Plus Jakarta Sans, sans-serif"
+                          letterSpacing="1.6"
+                        >
+                          <textPath href={`#${sealPathId}`} startOffset="0%">
+                            PINAGTIBAY · IKALAWANG TERMINO · 20/20 ·
+                          </textPath>
+                        </text>
+                        <text
+                          x="60"
+                          y="65"
+                          textAnchor="middle"
+                          fill="#BE3A2C"
+                          fontSize="16"
+                          fontWeight="800"
+                          fontFamily="Fraunces, serif"
+                        >
+                          20/20
+                        </text>
+                      </svg>
+                    </motion.div>
                   </div>
                 </td>
               </tr>
