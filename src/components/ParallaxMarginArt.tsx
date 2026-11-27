@@ -19,7 +19,7 @@ export function ParallaxMarginArt({
     offset: ['start end', 'end start'],
   })
 
-  const y = useTransform(scrollYProgress, [0, 1], [-24, 24])
+  const y = useTransform(scrollYProgress, [0, 1], [-30, 30])
   const inkColor = tone === 'light' ? '#FAF4E8' : '#26211E'
 
   return (
@@ -32,7 +32,7 @@ export function ParallaxMarginArt({
     >
       <motion.div
         style={prefersReduced ? undefined : { y }}
-        className="flex flex-col items-center gap-10 opacity-[0.06]"
+        className="flex flex-col items-center gap-10 opacity-[0.13]"
       >
         <span
           lang="tl"

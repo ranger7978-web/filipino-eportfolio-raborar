@@ -32,6 +32,7 @@ export function ReadingRoomModal({
   const dialogRef = useRef<HTMLDialogElement>(null)
   const pressedBackdropRef = useRef(false)
   const [direction, setDirection] = useState<number>(1)
+  const [waxArtError, setWaxArtError] = useState(false)
   const [viewerState, setViewerState] = useState<PdfViewerState>({
     docId: -1,
     currentPage: 1,
@@ -188,7 +189,7 @@ export function ReadingRoomModal({
         <div
           onPointerDown={handleBackdropPointerDown}
           onPointerUp={handleBackdropPointerUp}
-          className="dark-band fixed inset-0 z-50 flex flex-col bg-[#1B1714]/75 backdrop-blur-md"
+          className="dark-band fixed inset-0 z-50 flex flex-col bg-[#161311]/78 backdrop-blur-md"
         >
           {/* Continuously Mounted Watercolor Bloom Behind PDF Column */}
           <WatercolorBloom category={activeOutput.category} />
@@ -229,7 +230,7 @@ export function ReadingRoomModal({
                 </span>
               </div>
 
-              <p className="font-serif mt-1 hidden truncate text-sm text-[#FBF7EE]/78 md:block">
+              <p className="font-serif mt-1 hidden text-sm leading-relaxed text-[#FBF7EE]/80 md:line-clamp-2">
                 {activeOutput.summary}
               </p>
             </div>
@@ -263,7 +264,7 @@ export function ReadingRoomModal({
           <div
             onPointerDown={handleBackdropPointerDown}
             onPointerUp={handleBackdropPointerUp}
-            className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain py-3 pb-24"
+            className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain py-3 pb-28 sm:pb-32"
           >
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
@@ -285,8 +286,19 @@ export function ReadingRoomModal({
               >
                 {!activeOutput.pdfAvailable ? (
                   <div className="mx-auto my-8 flex max-w-md flex-col items-center rounded-[2px] bg-[#FBF7EE] p-7 text-center text-[#26211E] shadow-[0_22px_55px_rgba(0,0,0,0.48)]">
-                    <PendingStampGraphic />
-                    <h2 className="font-display mt-5 text-xl font-bold text-[#26211E]">
+                    {!waxArtError ? (
+                      <img
+                        src={`${import.meta.env.BASE_URL}art/art-wax-folio.jpg`}
+                        alt="Pinagsarhan at tinatakan ng pulang wax seal na arkibong folio ng papel de abaka"
+                        width={2048}
+                        height={2048}
+                        onError={() => setWaxArtError(true)}
+                        className="art-mask-vignette mx-auto h-40 w-40 object-contain brightness-[1.03] contrast-[1.04] mix-blend-multiply sm:h-44 sm:w-44"
+                      />
+                    ) : (
+                      <PendingStampGraphic />
+                    )}
+                    <h2 className="font-display mt-4 text-xl font-bold text-[#26211E]">
                       Naipasa sa Guro · Pisikal na Sipi
                     </h2>
                     <p className="font-serif prose-filipino mt-2.5 text-sm leading-relaxed italic text-[#655A50]">

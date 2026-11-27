@@ -163,6 +163,23 @@ input[type="search"]::-webkit-search-decoration {
   );
 }
 
+.art-mask-capiz {
+  -webkit-mask-image: radial-gradient(
+    ellipse 50% 49% at 50% 50%,
+    #000 40%,
+    rgba(0, 0, 0, 0.72) 60%,
+    rgba(0, 0, 0, 0.25) 78%,
+    transparent 93%
+  );
+  mask-image: radial-gradient(
+    ellipse 50% 49% at 50% 50%,
+    #000 40%,
+    rgba(0, 0, 0, 0.72) 60%,
+    rgba(0, 0, 0, 0.25) 78%,
+    transparent 93%
+  );
+}
+
 /* Accessible skip link */
 .skip-link {
   position: fixed;

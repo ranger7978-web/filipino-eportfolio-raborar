@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import * as pdfjsLib from 'pdfjs-dist'
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
@@ -24,6 +25,7 @@ function PdfPageCanvas({
   title,
   registerWrapper,
 }: PdfPageCanvasProps) {
+  const prefersReduced = useReducedMotion()
   const wrapperRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const activeTaskRef = useRef<RenderTask | null>(null)
@@ -132,12 +134,19 @@ function PdfPageCanvas({
   }, [pdfDoc, pageNumber, containerWidth])
 
   return (
-    <div
+    <motion.div
       ref={(el) => {
         wrapperRef.current = el
         registerWrapper(pageNumber, el)
       }}
       data-page-number={pageNumber}
+      initial={prefersReduced ? false : { opacity: 0, y: 22, rotate: -0.9 }}
+      animate={{ opacity: 1, y: 0, rotate: 0 }}
+      transition={{
+        duration: prefersReduced ? 0 : 0.45,
+        delay: prefersReduced ? 0 : Math.min(pageNumber - 1, 3) * 0.05,
+        ease: [0.22, 1, 0.36, 1],
+      }}
       className="relative w-full"
     >
       {!pageReady && (
@@ -159,7 +168,7 @@ function PdfPageCanvas({
             : 'sr-only'
         }
       />
-    </div>
+    </motion.div>
   )
 }
 
@@ -338,7 +347,7 @@ export function PdfCanvasViewer({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[780px] flex-col items-center gap-5 px-3 sm:px-6">
+    <div className="mx-auto flex w-full max-w-[780px] flex-col items-center gap-5 px-3 pb-6 sm:px-6">
       {status === 'loading' && (
         <div className="my-12 flex items-center gap-2.5 rounded-full bg-[#FBF7EE]/95 px-5 py-2.5 font-sans text-xs font-semibold text-[#26211E] shadow-lg">
           <Loader2 className="h-4 w-4 animate-spin text-[#BE3A2C]" aria-hidden="true" />

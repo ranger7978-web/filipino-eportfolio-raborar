@@ -3,6 +3,73 @@ import { AnimatedSignature } from './AnimatedSignature'
 import { LetterpressHeading } from './LetterpressHeading'
 import { ParallaxMarginArt } from './ParallaxMarginArt'
 
+function IlluminatedDropCap({ letter }: { letter: string }) {
+  const prefersReduced = useReducedMotion()
+
+  return (
+    <span className="relative float-left mt-1.5 mr-3.5 mb-1 inline-flex h-[72px] w-[72px] shrink-0 items-center justify-center select-none">
+      {/* Hand-drawn emerald & ochre illuminated manuscript frame */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 72 72"
+        fill="none"
+        className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+      >
+        {/* Outer emerald ink border */}
+        <motion.rect
+          x="3"
+          y="3"
+          width="66"
+          height="66"
+          stroke="#1E6F5C"
+          strokeWidth="1.5"
+          strokeOpacity="0.85"
+          initial={prefersReduced ? false : { pathLength: 0 }}
+          whileInView={{ pathLength: 1 }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{ duration: prefersReduced ? 0 : 0.85, ease: [0.22, 1, 0.36, 1] }}
+        />
+        {/* Inner ochre hairline border */}
+        <motion.rect
+          x="8"
+          y="8"
+          width="56"
+          height="56"
+          stroke="#E8B53E"
+          strokeWidth="1.15"
+          initial={prefersReduced ? false : { pathLength: 0 }}
+          whileInView={{ pathLength: 1 }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{
+            duration: prefersReduced ? 0 : 0.75,
+            delay: prefersReduced ? 0 : 0.15,
+            ease: 'easeOut',
+          }}
+        />
+        {/* Corner botanical diamond flourishes */}
+        <motion.path
+          d="M3 14 Q 14 14, 14 3 M58 3 Q 58 14, 69 14 M3 58 Q 14 58, 14 69 M58 69 Q 58 58, 69 58"
+          stroke="#1E6F5C"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          initial={prefersReduced ? false : { pathLength: 0 }}
+          whileInView={{ pathLength: 1 }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{
+            duration: prefersReduced ? 0 : 0.6,
+            delay: prefersReduced ? 0 : 0.3,
+            ease: 'easeOut',
+          }}
+        />
+      </svg>
+
+      <span className="font-display relative z-10 text-[3.15rem] leading-none font-bold text-[#BE3A2C]">
+        {letter}
+      </span>
+    </span>
+  )
+}
+
 export function PambungadSection() {
   const prefersReduced = useReducedMotion()
 
@@ -16,8 +83,8 @@ export function PambungadSection() {
     const rect = e.currentTarget.getBoundingClientRect()
     const px = (e.clientX - rect.left) / rect.width - 0.5
     const py = (e.clientY - rect.top) / rect.height - 0.5
-    rawRotateY.set(px * 4)
-    rawRotateX.set(-py * 4)
+    rawRotateY.set(px * 5)
+    rawRotateX.set(-py * 5)
   }
 
   const handleBookplateLeave = () => {
@@ -36,7 +103,7 @@ export function PambungadSection() {
 
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-14">
-          {/* Left 4 Columns: Sticky Editorial Margin with Author Bookplate */}
+          {/* Left 4 Columns: Sticky Editorial Margin with Elevated Author Bookplate */}
           <aside className="lg:col-span-4 lg:sticky lg:top-24 lg:self-start">
             <LetterpressHeading
               id="heading-pambungad"
@@ -45,7 +112,7 @@ export function PambungadSection() {
               title="Bahagi I — Pambungad na Liham"
             />
 
-            {/* Philippine Literary Bookplate ("Ang May-Akda") with 3D Paper Tilt */}
+            {/* Philippine Literary Bookplate ("Ang May-Akda") with Museum Mat & 3D Tilt */}
             <motion.figure
               initial={prefersReduced ? false : { opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -53,12 +120,8 @@ export function PambungadSection() {
               transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
               onMouseMove={handleBookplateMove}
               onMouseLeave={handleBookplateLeave}
-              style={
-                prefersReduced
-                  ? undefined
-                  : { perspective: 700 }
-              }
-              className="mx-auto mt-5 max-w-[205px] lg:mx-0"
+              style={prefersReduced ? undefined : { perspective: 750 }}
+              className="mx-auto mt-6 max-w-[230px] lg:mx-0"
             >
               <motion.div
                 style={
@@ -66,7 +129,7 @@ export function PambungadSection() {
                     ? undefined
                     : { rotateX, rotateY, transformStyle: 'preserve-3d' }
                 }
-                className="relative border border-[#1E6F5C]/60 p-1.5"
+                className="relative border border-[#1E6F5C]/55 bg-[#FBF7EE]/65 p-2 shadow-[0_10px_28px_rgba(38,33,30,0.08)]"
               >
                 {/* Inabel corner diamond ticks */}
                 <span aria-hidden="true" className="absolute -top-2 -left-1.5 text-[10px] leading-none text-[#9A6B2F]">◇</span>
@@ -128,15 +191,13 @@ export function PambungadSection() {
               Mahal na G. Bongao,
             </p>
 
-            <p className="drop-cap-kundiman">
-              Magandang araw po.
-            </p>
-
-            <p>
-              Kalakip ng digital na e-portfolyong ito ang kabuuang katipunan ng aking
-              mga akademikong sulatin, sanaysay, pagsusulit, at mga gawaing pampagkatuto
-              sa asignaturang <em>Filipino sa Piling Larang (Akademik)</em> para sa
-              Ikalawang Termino ng Taong Panuruan 2026–2027.
+            <p className="flow-root">
+              <IlluminatedDropCap letter="M" />
+              agandang araw po. Kalakip ng digital na e-portfolyong ito ang kabuuang
+              katipunan ng aking mga akademikong sulatin, sanaysay, pagsusulit, at mga
+              gawaing pampagkatuto sa asignaturang{' '}
+              <em>Filipino sa Piling Larang (Akademik)</em> para sa Ikalawang Termino ng
+              Taong Panuruan 2026–2027.
             </p>
 
             <p>

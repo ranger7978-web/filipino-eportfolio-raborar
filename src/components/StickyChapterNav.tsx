@@ -121,7 +121,7 @@ export function StickyChapterNav() {
                 <span>{chapter.label}</span>
                 {isActive && (
                   <motion.span
-                    layoutId="sticky-chapter-underline"
+                    layoutId="activeNavInk"
                     transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                     aria-hidden="true"
                     className="absolute right-0 bottom-0 left-0 h-[2.5px] bg-[#BE3A2C]"

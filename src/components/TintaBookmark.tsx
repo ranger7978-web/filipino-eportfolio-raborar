@@ -24,34 +24,39 @@ export function TintaBookmark() {
         {/* Woven Kundiman Red silk ribbon */}
         <motion.div
           style={{ height: ribbonHeight }}
-          className="relative w-3.5 overflow-hidden bg-[#BE3A2C] shadow-[0_4px_12px_rgba(38,33,30,0.28)]"
+          className="relative w-4 overflow-hidden bg-[#BE3A2C] shadow-[0_6px_16px_rgba(38,33,30,0.32)]"
         >
           {/* Subtle woven diamond stitching down the center */}
           <svg
-            viewBox="0 0 14 200"
+            viewBox="0 0 16 200"
             preserveAspectRatio="none"
-            className="h-full w-full opacity-55"
+            className="h-full w-full opacity-70"
           >
             <line
-              x1="7"
+              x1="8"
               y1="0"
-              x2="7"
+              x2="8"
               y2="200"
               stroke="#E8B53E"
-              strokeWidth="0.9"
+              strokeWidth="1.05"
               strokeDasharray="3 4"
             />
           </svg>
         </motion.div>
 
-        {/* Swallowtail ribbon notch + Mangga Ochre diamond tassel tip */}
-        <svg viewBox="0 0 14 18" className="-mt-[1px] h-[18px] w-3.5">
-          <polygon points="0,0 14,0 14,10 7,5 0,10" fill="#BE3A2C" />
+        {/* Swallowtail ribbon notch + Crisp Mangga Ochre diamond tassel tip */}
+        <svg viewBox="0 0 16 22" className="-mt-[1px] h-[22px] w-4 overflow-visible">
+          <polygon points="0,0 16,0 16,11 8,5.5 0,11" fill="#BE3A2C" />
           <polygon
-            points="7,8 11,13 7,18 3,13"
+            points="8,8 13.5,14.5 8,21 2.5,14.5"
             fill="#E8B53E"
             stroke="#26211E"
-            strokeWidth="0.6"
+            strokeWidth="0.8"
+          />
+          <polygon
+            points="8,11 10.5,14.5 8,18 5.5,14.5"
+            fill="#FAF4E8"
+            fillOpacity="0.55"
           />
         </svg>
       </div>

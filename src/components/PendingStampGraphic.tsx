@@ -2,74 +2,80 @@ export function PendingStampGraphic() {
   return (
     <svg
       role="img"
-      aria-label="Ilustrasyon ng dokumentong naipasa sa guro at hinihintay ang digital na scan"
-      viewBox="0 0 180 130"
-      className="mx-auto h-28 w-40"
+      aria-label="Ilustrasyon ng dokumentong naipasa sa guro at tinatakan ng pulang wax seal"
+      viewBox="0 0 180 150"
+      className="mx-auto h-36 w-44"
     >
-      {/* Folded Manila folio */}
-      <path
-        d="M20 26 L70 26 L82 38 L160 38 L160 112 L20 112 Z"
-        fill="#E8B53E"
-        fillOpacity="0.45"
-        stroke="#26211E"
-        strokeWidth="1.4"
-        strokeLinejoin="round"
-      />
+      {/* Abaca paper folio body */}
       <rect
-        x="32"
-        y="34"
-        width="116"
-        height="68"
-        fill="#FBF7EE"
-        stroke="#26211E"
+        x="34"
+        y="16"
+        width="104"
+        height="118"
+        rx="2"
+        fill="#EFE4CE"
+        stroke="#8C735B"
         strokeWidth="1.2"
       />
-      <line x1="46" y1="50" x2="108" y2="50" stroke="#655A50" strokeWidth="1.5" strokeLinecap="round" />
-      <line x1="46" y1="62" x2="130" y2="62" stroke="#26211E" strokeOpacity="0.2" strokeWidth="1.5" strokeLinecap="round" />
-      <line x1="46" y1="74" x2="114" y2="74" stroke="#26211E" strokeOpacity="0.2" strokeWidth="1.5" strokeLinecap="round" />
-
-      {/* Front pocket */}
+      {/* Right fold flap */}
       <path
-        d="M20 58 L160 58 L154 112 L26 112 Z"
-        fill="#E3EAE0"
-        stroke="#26211E"
-        strokeWidth="1.4"
-        strokeLinejoin="round"
+        d="M114 16 L138 16 L138 134 L114 134 Z"
+        fill="#E5D4B7"
+        stroke="#8C735B"
+        strokeWidth="1.1"
+      />
+      {/* Subtle abaca fiber flecks */}
+      <path
+        d="M48 34 Q 56 38, 62 32 M 74 52 Q 82 48, 86 56 M 52 96 Q 62 102, 56 112 M 96 108 Q 104 102, 108 110"
+        fill="none"
+        stroke="#A48A6E"
+        strokeOpacity="0.45"
+        strokeWidth="1"
+        strokeLinecap="round"
       />
 
-      {/* Minimalist double-border stamp */}
-      <g transform="rotate(-5 90 85)">
-        <rect
-          x="36"
-          y="71"
-          width="108"
-          height="28"
-          fill="#FBF7EE"
-          stroke="#165344"
-          strokeWidth="1.8"
-        />
-        <rect
-          x="40"
-          y="75"
-          width="100"
-          height="20"
-          fill="none"
-          stroke="#165344"
-          strokeWidth="0.9"
-        />
-        <text
-          x="90"
-          y="88.5"
-          textAnchor="middle"
-          fill="#165344"
-          fontSize="9.5"
-          fontWeight="700"
-          fontFamily="Plus Jakarta Sans, sans-serif"
-          letterSpacing="1.2"
-        >
-          NAIPASA SA GURO
-        </text>
-      </g>
+      {/* Kundiman-red horizontal twine */}
+      <line x1="34" y1="75" x2="138" y2="75" stroke="#BE3A2C" strokeWidth="2.2" />
+
+      {/* Hand-tied red twine bow */}
+      <path
+        d="M78 75 C 62 63, 52 68, 56 76 C 60 82, 72 78, 78 75 Z"
+        fill="none"
+        stroke="#BE3A2C"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M78 75 C 94 61, 106 67, 101 75 C 96 81, 84 78, 78 75 Z"
+        fill="none"
+        stroke="#BE3A2C"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M78 75 C 74 90, 68 100, 62 108 M78 75 C 84 91, 90 100, 96 106"
+        fill="none"
+        stroke="#BE3A2C"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+
+      {/* Crimson wax seal */}
+      <path
+        d="M114 61 C 122 59, 129 66, 128 74 C 130 82, 122 89, 114 88 C 105 90, 99 83, 101 74 C 100 66, 107 60, 114 61 Z"
+        fill="#BE3A2C"
+        stroke="#6E231C"
+        strokeWidth="1.4"
+      />
+      <circle
+        cx="114"
+        cy="74"
+        r="8.5"
+        fill="none"
+        stroke="#6E231C"
+        strokeOpacity="0.65"
+        strokeWidth="1.2"
+      />
     </svg>
   )
 }

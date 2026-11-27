@@ -17,6 +17,71 @@ type StatusFilter = 'all' | 'graded'
 
 interface TalaanSectionProps {
   onOpenOutput: (output: PortfolioOutput, visibleList: PortfolioOutput[]) => void
+  readIds: ReadonlySet<number>
+}
+
+const VOLUME_SECTIONS: ReadonlyArray<{
+  category: OutputCategory
+  numeral: string
+  heading: string
+}> = [
+  {
+    category: 'Akademikong Sulatin',
+    numeral: 'I',
+    heading: 'Akademikong Sulatin',
+  },
+  {
+    category: 'Mga Sanaysay at Talumpati',
+    numeral: 'II',
+    heading: 'Mga Sanaysay at Talumpati',
+  },
+  {
+    category: 'Pagsusulit at Gawain',
+    numeral: 'III',
+    heading: 'Pagsusulit at Gawain',
+  },
+]
+
+function VolumeEmblem({ category }: { category: OutputCategory }) {
+  switch (category) {
+    case 'Akademikong Sulatin':
+      // Woodcut fountain pen nib emblem
+      return (
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-5 w-5 shrink-0 text-[#165344]">
+          <path
+            d="M12 2L17.5 11.5L14.5 18H9.5L6.5 11.5L12 2Z"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <line x1="12" y1="2" x2="12" y2="11" stroke="currentColor" strokeWidth="1.3" />
+          <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+          <path d="M8.5 21H15.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      )
+    case 'Mga Sanaysay at Talumpati':
+      // Woodcut botanical leaf / compass emblem
+      return (
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-5 w-5 shrink-0 text-[#155F6E]">
+          <path
+            d="M12 21V11M12 11C12 6.5 16 3.5 20 3.5C20 8 17 11.5 12 11ZM12 14C12 10 8.5 7 4 7C4 11.5 7.5 14.5 12 14Z"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )
+    case 'Pagsusulit at Gawain':
+      // Woodcut quill seal emblem
+      return (
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="h-5 w-5 shrink-0 text-[#BE3A2C]">
+          <circle cx="12" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.5" />
+          <circle cx="12" cy="11" r="3.2" stroke="currentColor" strokeWidth="1.1" strokeDasharray="1.5 1.5" />
+          <path d="M9 16.5L7.5 21.5L12 19.5L16.5 21.5L15 16.5" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+        </svg>
+      )
+  }
 }
 
 function getCategoryTextTone(category: OutputCategory): string {
@@ -33,15 +98,15 @@ function getCategoryTextTone(category: OutputCategory): string {
 function getCategoryBrushWash(category: OutputCategory): string {
   switch (category) {
     case 'Akademikong Sulatin':
-      return 'from-[#1E6F5C]/12 via-[#1E6F5C]/6 to-transparent'
+      return 'from-[#1E6F5C]/18 via-[#1E6F5C]/8 to-transparent'
     case 'Mga Sanaysay at Talumpati':
-      return 'from-[#248A9E]/12 via-[#248A9E]/6 to-transparent'
+      return 'from-[#248A9E]/18 via-[#248A9E]/8 to-transparent'
     case 'Pagsusulit at Gawain':
-      return 'from-[#BE3A2C]/12 via-[#BE3A2C]/6 to-transparent'
+      return 'from-[#BE3A2C]/18 via-[#BE3A2C]/8 to-transparent'
   }
 }
 
-export function TalaanSection({ onOpenOutput }: TalaanSectionProps) {
+export function TalaanSection({ onOpenOutput, readIds }: TalaanSectionProps) {
   const prefersReduced = useReducedMotion()
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('Lahat')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
@@ -131,6 +196,118 @@ export function TalaanSection({ onOpenOutput }: TalaanSectionProps) {
     setSelectedCategory('Lahat')
     setStatusFilter('all')
     setSearchQuery('')
+  }
+
+  const renderOutputRow = (item: PortfolioOutput, idx: number) => {
+    const isRead = readIds.has(item.id)
+    return (
+      <motion.li
+        key={item.id}
+        initial={prefersReduced ? false : { opacity: 0.55 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.18, ease: 'easeOut' }}
+      >
+        <article className="group relative grid grid-cols-1 items-baseline gap-4 overflow-hidden py-6 md:grid-cols-12 md:gap-6 md:px-2">
+          {/* Tactile Watercolor Brush-Stroke Hover Wash */}
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 origin-left scale-x-[0.94] bg-gradient-to-r opacity-0 transition-all duration-300 group-hover:scale-x-100 group-hover:opacity-100 ${getCategoryBrushWash(item.category)}`}
+          />
+
+          {/* 1. Large Italic Serif Numeral */}
+          <div className="relative z-10 flex items-center justify-between md:col-span-1 md:block">
+            <span className="font-display text-2xl font-medium italic text-[#655A50] transition-colors group-hover:text-[#BE3A2C] tabular-nums sm:text-3xl">
+              {item.numberLabel}
+            </span>
+            <div className="md:hidden">
+              <ScoreStamp
+                score={item.score}
+                status={item.status}
+                statusLabel={item.statusLabel}
+                index={idx}
+              />
+            </div>
+          </div>
+
+          {/* 2. Title, Metadata, Nabasa Tracker & Summary */}
+          <div className="relative z-10 md:col-span-7">
+            <div className="mb-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-sans text-[11px] font-bold tracking-[0.12em] uppercase">
+              <span className={getCategoryTextTone(item.category)}>
+                {item.category}
+              </span>
+              {item.date && (
+                <>
+                  <span aria-hidden="true" className="text-[#655A50]/60">
+                    ·
+                  </span>
+                  <span className="text-[#655A50]">{item.date}</span>
+                </>
+              )}
+              {isRead && (
+                <>
+                  <span aria-hidden="true" className="text-[#655A50]/60">
+                    ·
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold tracking-[0.12em] text-[#1E6F5C] uppercase">
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-[#1E6F5C]"
+                    />
+                    <span>Nabasa</span>
+                  </span>
+                </>
+              )}
+            </div>
+
+            <h3
+              className={`font-display text-xl leading-snug font-bold text-[#26211E] transition-all duration-200 group-hover:text-[#BE3A2C] ${
+                prefersReduced ? '' : 'group-hover:translate-x-1'
+              }`}
+            >
+              {item.title}
+            </h3>
+
+            <p className="font-serif prose-filipino mt-1.5 max-w-[65ch] text-[15px] leading-relaxed text-[#655A50]">
+              {item.summary}
+            </p>
+          </div>
+
+          {/* 3. Angled Minimalist Ink Stamp Score (Desktop) */}
+          <div className="relative z-10 hidden justify-center md:col-span-2 md:flex md:items-center">
+            <ScoreStamp
+              score={item.score}
+              status={item.status}
+              statusLabel={item.statusLabel}
+              index={idx}
+            />
+          </div>
+
+          {/* 4. Hover Action */}
+          <div className="relative z-10 flex items-center justify-start md:col-span-2 md:justify-end">
+            <button
+              type="button"
+              onClick={() => onOpenOutput(item, filteredOutputs)}
+              aria-label={
+                item.pdfAvailable
+                  ? `Basahin ang sipi para sa ${item.title}`
+                  : `Tingnan ang tala para sa ${item.title}`
+              }
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 font-sans text-xs font-bold tracking-wide text-[#165344] underline decoration-[#165344]/40 underline-offset-4 transition-colors group-hover:text-[#BE3A2C] group-hover:decoration-[#BE3A2C] after:absolute after:inset-0"
+            >
+              <span>
+                {item.pdfAvailable ? 'Basahin ang Sipi' : 'Tingnan ang Tala'}
+              </span>
+              <ArrowRight
+                aria-hidden="true"
+                className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                  prefersReduced ? '' : 'group-hover:translate-x-1.5'
+                }`}
+              />
+            </button>
+          </div>
+        </article>
+      </motion.li>
+    )
   }
 
   return (
@@ -329,101 +506,49 @@ export function TalaanSection({ onOpenOutput }: TalaanSectionProps) {
                 <span>Ipakita ang Lahat ({PORTFOLIO_OUTPUTS.length})</span>
               </button>
             </div>
+          ) : selectedCategory === 'Lahat' ? (
+            <div className="space-y-4">
+              {VOLUME_SECTIONS.map((vol) => {
+                const groupItems = filteredOutputs.filter(
+                  (item) => item.category === vol.category,
+                )
+                if (groupItems.length === 0) return null
+
+                return (
+                  <div key={vol.category} className="pt-8 first:pt-4">
+                    <div className="flex items-center justify-between gap-3 border-b border-[#26211E]/25 pb-3">
+                      <div className="flex items-center gap-2.5">
+                        <VolumeEmblem category={vol.category} />
+                        <h3 className="font-display text-lg font-bold tracking-tight text-[#26211E] sm:text-xl">
+                          <span className="italic text-[#BE3A2C]">{vol.numeral}.</span>{' '}
+                          {vol.heading}{' '}
+                          <span className="font-serif text-base font-normal italic text-[#655A50] tabular-nums">
+                            ({groupItems.length})
+                          </span>
+                        </h3>
+                      </div>
+                      <span
+                        aria-hidden="true"
+                        className="hidden h-[1px] flex-1 bg-[#26211E]/15 sm:block"
+                      />
+                    </div>
+
+                    <ol
+                      className="divide-y divide-[#26211E]/15 border-b border-[#26211E]/15"
+                      aria-label={`${vol.numeral}. ${vol.heading}`}
+                    >
+                      {groupItems.map((item, idx) => renderOutputRow(item, idx))}
+                    </ol>
+                  </div>
+                )
+              })}
+            </div>
           ) : (
             <ol
               className="divide-y divide-[#26211E]/15 border-b border-[#26211E]/15"
               aria-label="Talaan ng mga akademikong sulatin"
             >
-              {filteredOutputs.map((item, idx) => (
-                <motion.li
-                  key={item.id}
-                  initial={prefersReduced ? false : { opacity: 0.55 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.18, ease: 'easeOut' }}
-                >
-                  <article className="group relative grid grid-cols-1 items-baseline gap-4 overflow-hidden py-6 md:grid-cols-12 md:gap-6 md:px-2">
-                    {/* Tactile Watercolor Brush-Stroke Hover Wash */}
-                    <span
-                      aria-hidden="true"
-                      className={`pointer-events-none absolute inset-0 origin-left scale-x-[0.96] bg-gradient-to-r opacity-0 transition-all duration-300 group-hover:scale-x-100 group-hover:opacity-100 ${getCategoryBrushWash(item.category)}`}
-                    />
-
-                    {/* 1. Large Italic Serif Numeral */}
-                    <div className="relative z-10 flex items-center justify-between md:col-span-1 md:block">
-                      <span className="font-display text-2xl font-medium italic text-[#655A50] transition-colors group-hover:text-[#BE3A2C] tabular-nums sm:text-3xl">
-                        {item.numberLabel}
-                      </span>
-                      <div className="md:hidden">
-                        <ScoreStamp
-                          score={item.score}
-                          status={item.status}
-                          statusLabel={item.statusLabel}
-                          index={idx}
-                        />
-                      </div>
-                    </div>
-
-                    {/* 2. Title, Metadata & 1-Sentence Filipino Summary */}
-                    <div className="relative z-10 md:col-span-7">
-                      <div className="mb-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-sans text-[11px] font-bold tracking-[0.12em] uppercase">
-                        <span className={getCategoryTextTone(item.category)}>
-                          {item.category}
-                        </span>
-                        {item.date && (
-                          <>
-                            <span aria-hidden="true" className="text-[#655A50]/60">
-                              ·
-                            </span>
-                            <span className="text-[#655A50]">{item.date}</span>
-                          </>
-                        )}
-                      </div>
-
-                      <h3 className="font-display text-xl leading-snug font-bold text-[#26211E] transition-colors group-hover:text-[#BE3A2C]">
-                        {item.title}
-                      </h3>
-
-                      <p className="font-serif prose-filipino mt-1.5 max-w-[65ch] text-[15px] leading-relaxed text-[#655A50]">
-                        {item.summary}
-                      </p>
-                    </div>
-
-                    {/* 3. Angled Minimalist Ink Stamp Score (Desktop) */}
-                    <div className="relative z-10 hidden justify-center md:col-span-2 md:flex md:items-center">
-                      <ScoreStamp
-                        score={item.score}
-                        status={item.status}
-                        statusLabel={item.statusLabel}
-                        index={idx}
-                      />
-                    </div>
-
-                    {/* 4. Hover Action */}
-                    <div className="relative z-10 flex items-center justify-start md:col-span-2 md:justify-end">
-                      <button
-                        type="button"
-                        onClick={() => onOpenOutput(item, filteredOutputs)}
-                        aria-label={
-                          item.pdfAvailable
-                            ? `Basahin ang sipi para sa ${item.title}`
-                            : `Tingnan ang tala para sa ${item.title}`
-                        }
-                        className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 font-sans text-xs font-bold tracking-wide text-[#165344] underline decoration-[#165344]/40 underline-offset-4 transition-colors group-hover:text-[#BE3A2C] group-hover:decoration-[#BE3A2C] after:absolute after:inset-0"
-                      >
-                        <span>
-                          {item.pdfAvailable ? 'Basahin ang Sipi' : 'Tingnan ang Tala'}
-                        </span>
-                        <ArrowRight
-                          aria-hidden="true"
-                          className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                            prefersReduced ? '' : 'group-hover:translate-x-1.5'
-                          }`}
-                        />
-                      </button>
-                    </div>
-                  </article>
-                </motion.li>
-              ))}
+              {filteredOutputs.map((item, idx) => renderOutputRow(item, idx))}
             </ol>
           )}
         </div>
