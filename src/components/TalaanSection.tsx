@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, Check, RotateCcw, Search, X } from 'lucide-react'
 import {
   ARCHIVE_COUNTS,
@@ -46,6 +46,7 @@ export function TalaanSection({ onOpenOutput }: TalaanSectionProps) {
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>('Lahat')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const tablistRef = useRef<HTMLDivElement | null>(null)
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   const filteredOutputs = useMemo(() => {
@@ -66,6 +67,38 @@ export function TalaanSection({ onOpenOutput }: TalaanSectionProps) {
       return true
     })
   }, [selectedCategory, statusFilter, searchQuery])
+
+  // Fallback edge-fade affordance when scroll-driven animation-timeline is unavailable
+  useEffect(() => {
+    const scroller = tablistRef.current
+    if (!scroller) return
+    if (typeof CSS !== 'undefined' && CSS.supports('animation-timeline', 'scroll()')) {
+      return
+    }
+
+    const first = scroller.firstElementChild
+    const last = scroller.lastElementChild
+    if (!first || !last || typeof IntersectionObserver === 'undefined') return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { target, intersectionRatio } of entries) {
+          if (target === first) {
+            scroller.classList.toggle('more-start', intersectionRatio < 1)
+          }
+          if (target === last) {
+            scroller.classList.toggle('more-end', intersectionRatio < 1)
+          }
+        }
+      },
+      { root: scroller, threshold: 1, rootMargin: '1px' },
+    )
+
+    observer.observe(first)
+    observer.observe(last)
+
+    return () => observer.disconnect()
+  }, [])
 
   const handleTabKeyDown = (
     event: React.KeyboardEvent<HTMLButtonElement>,
@@ -126,15 +159,16 @@ export function TalaanSection({ onOpenOutput }: TalaanSectionProps) {
 
         {/* Unboxed Editorial Filter & Search Strip */}
         <div className="mt-8 border-y border-[#26211E]/20 py-4">
-          {/* Category Tabs */}
+          {/* Category Tabs with Scrollable Edge Fade Hint on Mobile */}
           <div className="border-b border-[#26211E]/15 pb-3">
             <p id="category-tabs-label" className="sr-only">
               Kategorya ng Sulatin
             </p>
             <div
+              ref={tablistRef}
               role="tablist"
               aria-labelledby="category-tabs-label"
-              className="tabs-scroll-strip flex items-center gap-6 overflow-x-auto"
+              className="tabs-scroll-strip flex items-center gap-6 overflow-x-auto px-0.5"
             >
               {CATEGORY_LIST.map((cat, idx) => {
                 const isSelected = selectedCategory === cat.key
@@ -164,7 +198,7 @@ export function TalaanSection({ onOpenOutput }: TalaanSectionProps) {
                     }`}
                   >
                     <span>{cat.label}</span>
-                    <span className="font-serif text-xs italic opacity-80">
+                    <span className="font-serif text-xs italic opacity-80 tabular-nums">
                       ({cat.count})
                     </span>
                     {isSelected && (
@@ -213,7 +247,9 @@ export function TalaanSection({ onOpenOutput }: TalaanSectionProps) {
                 }`}
               >
                 {statusFilter === 'graded' && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
-                <span>May Marka Lamang ({ARCHIVE_COUNTS.checked})</span>
+                <span className="tabular-nums">
+                  May Marka Lamang ({ARCHIVE_COUNTS.checked})
+                </span>
               </button>
             </div>
 
@@ -248,27 +284,24 @@ export function TalaanSection({ onOpenOutput }: TalaanSectionProps) {
             </div>
           </div>
 
-          {/* Interactive Rolling Marka Tally */}
+          {/* Always-Visible Tabular-Nums Marka Tally */}
           <p
             aria-live="polite"
-            className="mt-3 flex items-baseline gap-1 font-sans text-xs font-medium text-[#655A50]"
+            className="mt-3 font-sans text-xs font-medium text-[#655A50]"
           >
-            <span>Ipinapakita ang</span>
-            <span className="inline-block overflow-hidden align-bottom">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.strong
-                  key={filteredOutputs.length}
-                  initial={prefersReduced ? false : { y: 8, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  exit={prefersReduced ? { opacity: 0 } : { y: -8, opacity: 0 }}
-                  transition={{ type: 'spring', stiffness: 400, damping: 26 }}
-                  className="inline-block text-[#26211E]"
-                >
-                  {filteredOutputs.length}
-                </motion.strong>
-              </AnimatePresence>
+            <span>Ipinapakita ang </span>
+            <motion.strong
+              key={filteredOutputs.length}
+              initial={prefersReduced ? false : { opacity: 0.4, y: 3 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.16, ease: 'easeOut' }}
+              className="inline-block font-bold text-[#26211E] tabular-nums"
+            >
+              {filteredOutputs.length}
+            </motion.strong>
+            <span className="tabular-nums">
+              {' '}sa {PORTFOLIO_OUTPUTS.length} nakatalang sulatin.
             </span>
-            <span>sa {PORTFOLIO_OUTPUTS.length} nakatalang sulatin.</span>
           </p>
         </div>
 
@@ -297,70 +330,30 @@ export function TalaanSection({ onOpenOutput }: TalaanSectionProps) {
               </button>
             </div>
           ) : (
-            <motion.ol
-              layout={!prefersReduced}
+            <ol
               className="divide-y divide-[#26211E]/15 border-b border-[#26211E]/15"
               aria-label="Talaan ng mga akademikong sulatin"
             >
-              <AnimatePresence initial={false}>
-                {filteredOutputs.map((item, idx) => (
-                  <motion.li
-                    key={item.id}
-                    layout={!prefersReduced}
-                    initial={prefersReduced ? false : { opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={prefersReduced ? { opacity: 0 } : { opacity: 0 }}
-                    transition={{ duration: 0.22 }}
-                  >
-                    <article className="group relative grid grid-cols-1 items-baseline gap-4 overflow-hidden py-6 md:grid-cols-12 md:gap-6 md:px-2">
-                      {/* Tactile Watercolor Brush-Stroke Hover Wash */}
-                      <span
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute inset-0 origin-left scale-x-[0.96] bg-gradient-to-r opacity-0 transition-all duration-300 group-hover:scale-x-100 group-hover:opacity-100 ${getCategoryBrushWash(item.category)}`}
-                      />
+              {filteredOutputs.map((item, idx) => (
+                <motion.li
+                  key={item.id}
+                  initial={prefersReduced ? false : { opacity: 0.55 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.18, ease: 'easeOut' }}
+                >
+                  <article className="group relative grid grid-cols-1 items-baseline gap-4 overflow-hidden py-6 md:grid-cols-12 md:gap-6 md:px-2">
+                    {/* Tactile Watercolor Brush-Stroke Hover Wash */}
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-0 origin-left scale-x-[0.96] bg-gradient-to-r opacity-0 transition-all duration-300 group-hover:scale-x-100 group-hover:opacity-100 ${getCategoryBrushWash(item.category)}`}
+                    />
 
-                      {/* 1. Large Italic Serif Numeral */}
-                      <div className="relative z-10 flex items-center justify-between md:col-span-1 md:block">
-                        <span className="font-display text-2xl font-medium italic text-[#655A50] transition-colors group-hover:text-[#BE3A2C] sm:text-3xl">
-                          {item.numberLabel}
-                        </span>
-                        <div className="md:hidden">
-                          <ScoreStamp
-                            score={item.score}
-                            status={item.status}
-                            statusLabel={item.statusLabel}
-                            index={idx}
-                          />
-                        </div>
-                      </div>
-
-                      {/* 2. Title, Metadata & 1-Sentence Filipino Summary */}
-                      <div className="relative z-10 md:col-span-7">
-                        <div className="mb-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-sans text-[11px] font-bold tracking-[0.12em] uppercase">
-                          <span className={getCategoryTextTone(item.category)}>
-                            {item.category}
-                          </span>
-                          {item.date && (
-                            <>
-                              <span aria-hidden="true" className="text-[#655A50]/60">
-                                ·
-                              </span>
-                              <span className="text-[#655A50]">{item.date}</span>
-                            </>
-                          )}
-                        </div>
-
-                        <h3 className="font-display text-xl leading-snug font-bold text-[#26211E] transition-colors group-hover:text-[#BE3A2C]">
-                          {item.title}
-                        </h3>
-
-                        <p className="font-serif prose-filipino mt-1.5 max-w-[65ch] text-[15px] leading-relaxed text-[#655A50]">
-                          {item.summary}
-                        </p>
-                      </div>
-
-                      {/* 3. Angled Minimalist Ink Stamp Score (Desktop) */}
-                      <div className="relative z-10 hidden justify-center md:col-span-2 md:flex md:items-center">
+                    {/* 1. Large Italic Serif Numeral */}
+                    <div className="relative z-10 flex items-center justify-between md:col-span-1 md:block">
+                      <span className="font-display text-2xl font-medium italic text-[#655A50] transition-colors group-hover:text-[#BE3A2C] tabular-nums sm:text-3xl">
+                        {item.numberLabel}
+                      </span>
+                      <div className="md:hidden">
                         <ScoreStamp
                           score={item.score}
                           status={item.status}
@@ -368,35 +361,70 @@ export function TalaanSection({ onOpenOutput }: TalaanSectionProps) {
                           index={idx}
                         />
                       </div>
+                    </div>
 
-                      {/* 4. Hover Action */}
-                      <div className="relative z-10 flex items-center justify-start md:col-span-2 md:justify-end">
-                        <button
-                          type="button"
-                          onClick={() => onOpenOutput(item, filteredOutputs)}
-                          aria-label={
-                            item.pdfAvailable
-                              ? `Basahin ang sipi para sa ${item.title}`
-                              : `Tingnan ang tala para sa ${item.title}`
-                          }
-                          className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 font-sans text-xs font-bold tracking-wide text-[#165344] underline decoration-[#165344]/40 underline-offset-4 transition-colors group-hover:text-[#BE3A2C] group-hover:decoration-[#BE3A2C] after:absolute after:inset-0"
-                        >
-                          <span>
-                            {item.pdfAvailable ? 'Basahin ang Sipi' : 'Tingnan ang Tala'}
-                          </span>
-                          <ArrowRight
-                            aria-hidden="true"
-                            className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                              prefersReduced ? '' : 'group-hover:translate-x-1.5'
-                            }`}
-                          />
-                        </button>
+                    {/* 2. Title, Metadata & 1-Sentence Filipino Summary */}
+                    <div className="relative z-10 md:col-span-7">
+                      <div className="mb-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-sans text-[11px] font-bold tracking-[0.12em] uppercase">
+                        <span className={getCategoryTextTone(item.category)}>
+                          {item.category}
+                        </span>
+                        {item.date && (
+                          <>
+                            <span aria-hidden="true" className="text-[#655A50]/60">
+                              ·
+                            </span>
+                            <span className="text-[#655A50]">{item.date}</span>
+                          </>
+                        )}
                       </div>
-                    </article>
-                  </motion.li>
-                ))}
-              </AnimatePresence>
-            </motion.ol>
+
+                      <h3 className="font-display text-xl leading-snug font-bold text-[#26211E] transition-colors group-hover:text-[#BE3A2C]">
+                        {item.title}
+                      </h3>
+
+                      <p className="font-serif prose-filipino mt-1.5 max-w-[65ch] text-[15px] leading-relaxed text-[#655A50]">
+                        {item.summary}
+                      </p>
+                    </div>
+
+                    {/* 3. Angled Minimalist Ink Stamp Score (Desktop) */}
+                    <div className="relative z-10 hidden justify-center md:col-span-2 md:flex md:items-center">
+                      <ScoreStamp
+                        score={item.score}
+                        status={item.status}
+                        statusLabel={item.statusLabel}
+                        index={idx}
+                      />
+                    </div>
+
+                    {/* 4. Hover Action */}
+                    <div className="relative z-10 flex items-center justify-start md:col-span-2 md:justify-end">
+                      <button
+                        type="button"
+                        onClick={() => onOpenOutput(item, filteredOutputs)}
+                        aria-label={
+                          item.pdfAvailable
+                            ? `Basahin ang sipi para sa ${item.title}`
+                            : `Tingnan ang tala para sa ${item.title}`
+                        }
+                        className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 font-sans text-xs font-bold tracking-wide text-[#165344] underline decoration-[#165344]/40 underline-offset-4 transition-colors group-hover:text-[#BE3A2C] group-hover:decoration-[#BE3A2C] after:absolute after:inset-0"
+                      >
+                        <span>
+                          {item.pdfAvailable ? 'Basahin ang Sipi' : 'Tingnan ang Tala'}
+                        </span>
+                        <ArrowRight
+                          aria-hidden="true"
+                          className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                            prefersReduced ? '' : 'group-hover:translate-x-1.5'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  </article>
+                </motion.li>
+              ))}
+            </ol>
           )}
         </div>
       </div>

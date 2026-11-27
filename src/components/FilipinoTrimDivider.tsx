@@ -41,7 +41,7 @@ export function FilipinoTrimDivider({
           strokeWidth="1"
           initial={prefersReduced ? false : { pathLength: 0 }}
           whileInView={{ pathLength: 1 }}
-          viewport={{ once: true, amount: 0.5 }}
+          viewport={{ once: true, amount: 'some' }}
           transition={{ duration: 0.7, ease: 'easeOut' }}
         />
 
@@ -54,7 +54,7 @@ export function FilipinoTrimDivider({
           strokeLinejoin="round"
           initial={prefersReduced ? false : { pathLength: 0 }}
           whileInView={{ pathLength: 1 }}
-          viewport={{ once: true, amount: 0.5 }}
+          viewport={{ once: true, amount: 'some' }}
           transition={{ duration: 0.65, ease: 'easeOut' }}
         />
 
@@ -67,7 +67,7 @@ export function FilipinoTrimDivider({
           strokeLinejoin="round"
           initial={prefersReduced ? false : { pathLength: 0 }}
           whileInView={{ pathLength: 1 }}
-          viewport={{ once: true, amount: 0.5 }}
+          viewport={{ once: true, amount: 'some' }}
           transition={{ duration: 0.65, ease: 'easeOut' }}
         />
 
@@ -81,7 +81,7 @@ export function FilipinoTrimDivider({
               key={cx}
               initial={prefersReduced ? false : { scale: 0.5, opacity: 0 }}
               whileInView={{ scale: 1, opacity: 1 }}
-              viewport={{ once: true, amount: 0.5 }}
+              viewport={{ once: true, amount: 'some' }}
               transition={{
                 duration: 0.35,
                 delay: prefersReduced ? 0 : 0.12 + idx * 0.04,

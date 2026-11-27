@@ -118,10 +118,10 @@ export function PambungadSection() {
 
           {/* Right 8 Columns: Unboxed Formal Letter Spread */}
           <motion.article
-            initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+            initial={prefersReduced ? false : { opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.15 }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="font-serif prose-filipino max-w-[65ch] space-y-6 text-[18px] leading-[1.8] text-[#26211E] sm:text-[19px] lg:col-span-8"
           >
             <p className="font-display text-xl font-semibold italic text-[#165344]">

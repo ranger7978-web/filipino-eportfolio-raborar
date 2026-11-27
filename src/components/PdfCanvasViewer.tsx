@@ -1,18 +1,180 @@
 import { useEffect, useRef, useState } from 'react'
 import * as pdfjsLib from 'pdfjs-dist'
+import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import { ExternalLink, Loader2 } from 'lucide-react'
+import { Download, ExternalLink, Loader2 } from 'lucide-react'
+import { resolvePdfUrl } from '../utils/pdfUrl'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
+
+const LOAD_TIMEOUT_MS = 12_000
+
+interface PdfPageCanvasProps {
+  pdfDoc: PDFDocumentProxy
+  pageNumber: number
+  totalPages: number
+  title: string
+  registerWrapper: (pageNumber: number, el: HTMLDivElement | null) => void
+}
+
+function PdfPageCanvas({
+  pdfDoc,
+  pageNumber,
+  totalPages,
+  title,
+  registerWrapper,
+}: PdfPageCanvasProps) {
+  const wrapperRef = useRef<HTMLDivElement | null>(null)
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const activeTaskRef = useRef<RenderTask | null>(null)
+  const [containerWidth, setContainerWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? Math.min(window.innerWidth - 32, 760) : 760,
+  )
+  const [pageReady, setPageReady] = useState(false)
+
+  useEffect(() => {
+    const el = wrapperRef.current
+    if (!el) return
+
+    const measure = () => {
+      const nextWidth = Math.round(el.clientWidth)
+      if (nextWidth > 0) {
+        setContainerWidth((prev) => (prev === nextWidth ? prev : nextWidth))
+      }
+    }
+
+    measure()
+
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure, { passive: true })
+      return () => window.removeEventListener('resize', measure)
+    }
+
+    const ro = new ResizeObserver(() => measure())
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function renderPage() {
+      const canvas = canvasRef.current
+      if (!canvas) return
+
+      // Ensure any prior render on this canvas completes/cancels before starting another
+      if (activeTaskRef.current) {
+        activeTaskRef.current.cancel()
+        try {
+          await activeTaskRef.current.promise
+        } catch {
+          // Expected when cancelling an in-flight render
+        }
+        activeTaskRef.current = null
+      }
+
+      if (cancelled) return
+
+      const page = await pdfDoc.getPage(pageNumber)
+      if (cancelled) return
+
+      const fallbackWidth =
+        typeof window !== 'undefined' ? Math.min(window.innerWidth - 32, 760) : 760
+      const targetWidth = Math.min(containerWidth > 0 ? containerWidth : fallbackWidth, 760)
+
+      const baseViewport = page.getViewport({ scale: 1 })
+      const fitScale = targetWidth / baseViewport.width
+      const viewport = page.getViewport({ scale: fitScale })
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+
+      const context = canvas.getContext('2d')
+      if (!context || cancelled) return
+
+      canvas.width = Math.max(1, Math.floor(viewport.width * dpr))
+      canvas.height = Math.max(1, Math.floor(viewport.height * dpr))
+      canvas.style.width = '100%'
+      canvas.style.height = 'auto'
+
+      const renderTask = page.render({
+        canvas,
+        canvasContext: context,
+        viewport,
+        transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined,
+      })
+
+      activeTaskRef.current = renderTask
+
+      try {
+        await renderTask.promise
+        if (!cancelled) {
+          setPageReady(true)
+        }
+      } catch (err) {
+        const name = err instanceof Error ? err.name : ''
+        if (name !== 'RenderingCancelledException' && !cancelled) {
+          setPageReady(true)
+        }
+      } finally {
+        if (activeTaskRef.current === renderTask) {
+          activeTaskRef.current = null
+        }
+      }
+    }
+
+    void renderPage()
+
+    return () => {
+      cancelled = true
+      if (activeTaskRef.current) {
+        activeTaskRef.current.cancel()
+      }
+    }
+  }, [pdfDoc, pageNumber, containerWidth])
+
+  return (
+    <div
+      ref={(el) => {
+        wrapperRef.current = el
+        registerWrapper(pageNumber, el)
+      }}
+      data-page-number={pageNumber}
+      className="relative w-full"
+    >
+      {!pageReady && (
+        <div
+          aria-hidden="true"
+          className="flex aspect-[8.5/11] w-full items-center justify-center rounded-[2px] bg-white/95 shadow-[0_22px_55px_rgba(0,0,0,0.48)]"
+        >
+          <span className="font-sans text-xs font-medium tracking-wider text-[#655A50]">
+            Pahina {pageNumber}…
+          </span>
+        </div>
+      )}
+      <canvas
+        ref={canvasRef}
+        aria-label={`${title} — Pahina ${pageNumber} ng ${totalPages}`}
+        className={
+          pageReady
+            ? 'block w-full rounded-[2px] bg-white shadow-[0_22px_55px_rgba(0,0,0,0.48)]'
+            : 'sr-only'
+        }
+      />
+    </div>
+  )
+}
 
 interface PdfCanvasViewerProps {
   url: string
   title: string
-  onPageProgress?: (current: number, total: number) => void
+  downloadName?: string
+  onLoadSuccess?: (numPages: number) => void
+  onLoadError?: () => void
+  onPageChange?: (page: number) => void
 }
 
-interface DocLoadState {
-  url: string
+interface LoadState {
+  resolvedUrl: string
+  pdfDoc: PDFDocumentProxy | null
   numPages: number
   status: 'loading' | 'ready' | 'error'
 }
@@ -20,129 +182,157 @@ interface DocLoadState {
 export function PdfCanvasViewer({
   url,
   title,
-  onPageProgress,
+  downloadName,
+  onLoadSuccess,
+  onLoadError,
+  onPageChange,
 }: PdfCanvasViewerProps) {
-  const [docState, setDocState] = useState<DocLoadState>({
-    url: '',
+  const resolvedUrl = resolvePdfUrl(url)
+  const [loadState, setLoadState] = useState<LoadState>({
+    resolvedUrl: '',
+    pdfDoc: null,
     numPages: 0,
     status: 'loading',
   })
-  const canvasRefs = useRef<Array<HTMLCanvasElement | null>>([])
 
-  const isCurrentUrl = docState.url === url
-  const numPages = isCurrentUrl ? docState.numPages : 0
-  const status = isCurrentUrl ? docState.status : 'loading'
+  const pageWrappersRef = useRef<Map<number, HTMLDivElement>>(new Map())
+  const callbacksRef = useRef({ onLoadSuccess, onLoadError, onPageChange })
+
+  useEffect(() => {
+    callbacksRef.current = { onLoadSuccess, onLoadError, onPageChange }
+  }, [onLoadSuccess, onLoadError, onPageChange])
+
+  const isCurrent = loadState.resolvedUrl === resolvedUrl
+  const status = isCurrent ? loadState.status : 'loading'
+  const numPages = isCurrent ? loadState.numPages : 0
+  const pdfDoc = isCurrent ? loadState.pdfDoc : null
 
   useEffect(() => {
     let cancelled = false
-    canvasRefs.current = []
 
-    const loadingTask = pdfjsLib.getDocument({ url })
+    const loadingTask = pdfjsLib.getDocument({ url: resolvedUrl })
+
+    const timeoutId = window.setTimeout(() => {
+      if (cancelled) return
+      cancelled = true
+      void loadingTask.destroy()
+      setLoadState({
+        resolvedUrl,
+        pdfDoc: null,
+        numPages: 0,
+        status: 'error',
+      })
+      callbacksRef.current.onLoadError?.()
+    }, LOAD_TIMEOUT_MS)
 
     loadingTask.promise
-      .then(async (pdf) => {
-        if (cancelled) return
-        setDocState({ url, numPages: pdf.numPages, status: 'loading' })
-        onPageProgress?.(1, pdf.numPages)
-
-        const dpr = Math.min(window.devicePixelRatio || 1, 2.5)
-        const targetCssWidth = Math.min(760, window.innerWidth - 32)
-
-        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-          if (cancelled) return
-          const page = await pdf.getPage(pageNum)
-          const baseViewport = page.getViewport({ scale: 1 })
-          const fitScale = targetCssWidth / baseViewport.width
-          const renderViewport = page.getViewport({ scale: fitScale * dpr })
-
-          await new Promise<void>((resolve) => {
-            requestAnimationFrame(() => resolve())
-          })
-          if (cancelled) return
-
-          const canvas = canvasRefs.current[pageNum - 1]
-          if (!canvas) continue
-
-          const context = canvas.getContext('2d')
-          if (!context) continue
-
-          canvas.width = Math.floor(renderViewport.width)
-          canvas.height = Math.floor(renderViewport.height)
-          canvas.style.width = '100%'
-          canvas.style.height = 'auto'
-
-          await page.render({
-            canvas,
-            canvasContext: context,
-            viewport: renderViewport,
-          }).promise
+      .then((doc) => {
+        window.clearTimeout(timeoutId)
+        if (cancelled) {
+          void loadingTask.destroy()
+          return
         }
-
-        if (!cancelled) {
-          setDocState({ url, numPages: pdf.numPages, status: 'ready' })
-        }
+        setLoadState({
+          resolvedUrl,
+          pdfDoc: doc,
+          numPages: doc.numPages,
+          status: 'ready',
+        })
+        callbacksRef.current.onLoadSuccess?.(doc.numPages)
       })
       .catch(() => {
+        window.clearTimeout(timeoutId)
         if (!cancelled) {
-          setDocState({ url, numPages: 0, status: 'error' })
+          setLoadState({
+            resolvedUrl,
+            pdfDoc: null,
+            numPages: 0,
+            status: 'error',
+          })
+          callbacksRef.current.onLoadError?.()
         }
       })
 
     return () => {
       cancelled = true
+      window.clearTimeout(timeoutId)
       void loadingTask.destroy()
     }
-  }, [url, onPageProgress])
+  }, [resolvedUrl])
 
-  // Track visible page inside scroll container
   useEffect(() => {
-    if (numPages <= 0) return
+    if (status !== 'ready' || numPages <= 0) return
 
+    const ratios = new Map<number, number>()
     const observer = new IntersectionObserver(
       (entries) => {
+        for (const entry of entries) {
+          const pageNum = Number(
+            (entry.target as HTMLElement).dataset.pageNumber ?? '0',
+          )
+          if (pageNum > 0) {
+            ratios.set(pageNum, entry.isIntersecting ? entry.intersectionRatio : 0)
+          }
+        }
         let bestPage = -1
         let bestRatio = 0
-        for (const entry of entries) {
-          if (entry.isIntersecting && entry.intersectionRatio > bestRatio) {
-            bestRatio = entry.intersectionRatio
-            const idx = Number(
-              (entry.target as HTMLElement).dataset.pageNumber ?? '1',
-            )
-            bestPage = idx
+        for (const [pageNum, ratio] of ratios) {
+          if (ratio > bestRatio) {
+            bestRatio = ratio
+            bestPage = pageNum
           }
         }
         if (bestPage > 0) {
-          onPageProgress?.(bestPage, numPages)
+          callbacksRef.current.onPageChange?.(bestPage)
         }
       },
-      { threshold: [0.25, 0.55, 0.85] },
+      { threshold: [0.15, 0.45, 0.75] },
     )
 
-    for (const canvas of canvasRefs.current) {
-      if (canvas) observer.observe(canvas)
+    for (const el of pageWrappersRef.current.values()) {
+      observer.observe(el)
     }
 
     return () => observer.disconnect()
-  }, [numPages, status, onPageProgress])
+  }, [status, numPages])
+
+  const registerWrapper = (pageNumber: number, el: HTMLDivElement | null) => {
+    if (el) {
+      pageWrappersRef.current.set(pageNumber, el)
+    } else {
+      pageWrappersRef.current.delete(pageNumber)
+    }
+  }
 
   if (status === 'error') {
     return (
-      <div className="mx-auto my-12 max-w-md rounded-sm bg-[#FBF7EE] p-6 text-center text-[#26211E] shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
-        <p className="font-display text-lg font-bold">
-          Hindi ma-render ang preview ng PDF
+      <div className="mx-auto my-8 max-w-md rounded-[2px] bg-[#FBF7EE] p-7 text-center text-[#26211E] shadow-[0_22px_55px_rgba(0,0,0,0.48)]">
+        <p className="font-display text-xl font-bold text-[#26211E]">
+          Hindi mabuksan ang preview ng sipi
         </p>
-        <p className="font-serif mt-2 text-sm text-[#655A50]">
-          Maaaring buksan nang direkta ang dokumento sa bagong tab.
+        <p className="font-serif prose-filipino mt-2 text-sm leading-relaxed text-[#655A50]">
+          Maaari mong buksan nang direkta ang dokumentong ito sa bagong tab o
+          i-download para mabasa nang buo.
         </p>
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-4 inline-flex min-h-[42px] items-center gap-1.5 bg-[#165344] px-4 py-2 font-sans text-xs font-bold text-[#FBF6EC] hover:bg-[#BE3A2C]"
-        >
-          <span>Buksan nang direkta ang PDF</span>
-          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-        </a>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+          <a
+            href={resolvedUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[42px] items-center gap-1.5 bg-[#165344] px-4 py-2 font-sans text-xs font-bold text-[#FBF7EE] transition-colors hover:bg-[#BE3A2C]"
+          >
+            <span>Buksan ang PDF sa bagong tab ↗</span>
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+          <a
+            href={resolvedUrl}
+            download={downloadName ?? `${title}.pdf`}
+            className="inline-flex min-h-[42px] items-center gap-1.5 border border-[#26211E]/25 bg-transparent px-4 py-2 font-sans text-xs font-bold text-[#26211E] transition-colors hover:border-[#BE3A2C] hover:text-[#BE3A2C]"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>I-download ang PDF</span>
+          </a>
+        </div>
       </div>
     )
   }
@@ -150,23 +340,27 @@ export function PdfCanvasViewer({
   return (
     <div className="mx-auto flex w-full max-w-[780px] flex-col items-center gap-5 px-3 sm:px-6">
       {status === 'loading' && (
-        <div className="flex items-center gap-2.5 rounded-full bg-[#FBF7EE]/90 px-4 py-2 font-sans text-xs font-semibold text-[#26211E] shadow-md">
+        <div className="my-12 flex items-center gap-2.5 rounded-full bg-[#FBF7EE]/95 px-5 py-2.5 font-sans text-xs font-semibold text-[#26211E] shadow-lg">
           <Loader2 className="h-4 w-4 animate-spin text-[#BE3A2C]" aria-hidden="true" />
-          <span>Inihahanda ang sipi...</span>
+          <span>Inihahanda ang sipi…</span>
         </div>
       )}
 
-      {Array.from({ length: numPages }, (_, idx) => (
-        <canvas
-          key={`${url}-p${idx + 1}`}
-          ref={(el) => {
-            canvasRefs.current[idx] = el
-          }}
-          data-page-number={idx + 1}
-          aria-label={`${title} — Pahina ${idx + 1} ng ${numPages}`}
-          className="block w-full rounded-[2px] bg-white shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
-        />
-      ))}
+      {status === 'ready' &&
+        pdfDoc &&
+        Array.from({ length: numPages }, (_, idx) => {
+          const pageNumber = idx + 1
+          return (
+            <PdfPageCanvas
+              key={`${resolvedUrl}-p${pageNumber}`}
+              pdfDoc={pdfDoc}
+              pageNumber={pageNumber}
+              totalPages={numPages}
+              title={title}
+              registerWrapper={registerWrapper}
+            />
+          )
+        })}
     </div>
   )
 }

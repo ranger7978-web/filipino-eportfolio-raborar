@@ -46,6 +46,38 @@ export function StickyChapterNav() {
     return () => observer.disconnect()
   }, [])
 
+  // Fallback edge-fade affordance when scroll-driven animation-timeline is unavailable
+  useEffect(() => {
+    const navEl = navRef.current
+    if (!navEl) return
+    if (typeof CSS !== 'undefined' && CSS.supports('animation-timeline', 'scroll()')) {
+      return
+    }
+
+    const first = navEl.firstElementChild
+    const last = navEl.lastElementChild
+    if (!first || !last || typeof IntersectionObserver === 'undefined') return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { target, intersectionRatio } of entries) {
+          if (target === first) {
+            navEl.classList.toggle('more-start', intersectionRatio < 1)
+          }
+          if (target === last) {
+            navEl.classList.toggle('more-end', intersectionRatio < 1)
+          }
+        }
+      },
+      { root: navEl, threshold: 1, rootMargin: '1px' },
+    )
+
+    observer.observe(first)
+    observer.observe(last)
+
+    return () => observer.disconnect()
+  }, [])
+
   // Keep active link visible inside horizontal mobile nav strip without affecting vertical scroll
   useEffect(() => {
     const navEl = navRef.current

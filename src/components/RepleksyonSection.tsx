@@ -48,10 +48,10 @@ export function RepleksyonSection() {
 
           {/* Right 8 Columns: Cream Serif Reflection Prose + Filigree Pull-Quote + Signature */}
           <motion.article
-            initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+            initial={prefersReduced ? false : { opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.15 }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="font-serif prose-filipino max-w-[65ch] space-y-6 text-[19px] leading-[1.8] text-[#FAF4E8] lg:col-span-8"
           >
             <p className="drop-cap-ochre">

@@ -17,13 +17,13 @@ export function HeroMasthead() {
 
         {/* Asymmetric 12-Column Broadsheet Grid */}
         <div className="mt-10 grid grid-cols-1 items-center gap-10 lg:mt-14 lg:grid-cols-12 lg:gap-12">
-          {/* Left 7 Columns: Typography & Metadata */}
+          {/* Left 7 Columns: Typography & Metadata (instant paint, subtle 0.32s polish) */}
           <div className="lg:col-span-7">
             <motion.p
               lang="tl"
-              initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+              initial={prefersReduced ? false : { opacity: 0.92, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               className="font-baybayin text-2xl tracking-[0.2em] text-[#E8B53E]"
             >
               ᜃᜆᜒᜉᜓᜈᜈ᜔
@@ -32,9 +32,9 @@ export function HeroMasthead() {
             <motion.h1
               id="main-heading"
               tabIndex={-1}
-              initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+              initial={prefersReduced ? false : { opacity: 0.94, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
               className="font-display mt-4 text-[clamp(2.8rem,5.5vw,5rem)] leading-[1.02] font-bold tracking-[-0.02em] text-[#FBF6EC]"
             >
               Katipunan ng mga{' '}
@@ -51,9 +51,9 @@ export function HeroMasthead() {
             </div>
 
             <motion.p
-              initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+              initial={prefersReduced ? false : { opacity: 0.92, y: 5 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
               className="font-serif prose-filipino mt-6 max-w-[54ch] text-[19px] leading-[1.7] text-[#FBF6EC]/85"
             >
               Opisyal na katipunan ng dalawampu’t apat na akademikong sulatin,
@@ -63,9 +63,9 @@ export function HeroMasthead() {
 
             {/* Clean Typographic Metadata Strip Separated by 1px Vertical Hairlines */}
             <motion.dl
-              initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+              initial={prefersReduced ? false : { opacity: 0.94, y: 5 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
               className="mt-10 grid grid-cols-1 gap-5 border-t border-[#E8B53E]/35 pt-6 sm:grid-cols-3 sm:gap-0"
             >
               <div className="sm:pr-5">
@@ -107,10 +107,10 @@ export function HeroMasthead() {
                 <dt className="font-sans text-[11px] font-semibold tracking-[0.14em] text-[#E8B53E] uppercase">
                   Tala ng Arkibo
                 </dt>
-                <dd className="font-display mt-1 text-base font-semibold text-[#FBF6EC]">
+                <dd className="font-display mt-1 text-base font-semibold text-[#FBF6EC] tabular-nums">
                   <CountUpNumber value={ARCHIVE_COUNTS.total} /> Output
                 </dd>
-                <dd className="font-sans mt-0.5 text-xs text-[#FBF6EC]/80">
+                <dd className="font-sans mt-0.5 text-xs text-[#FBF6EC]/80 tabular-nums">
                   <CountUpNumber value={ARCHIVE_COUNTS.checked} /> Nasuri ·{' '}
                   <CountUpNumber value={ARCHIVE_COUNTS.submitted} /> Naipasa
                 </dd>
@@ -118,17 +118,17 @@ export function HeroMasthead() {
             </motion.dl>
           </div>
 
-          {/* Right 5 Columns: Unboxed Blended Editorial Art Plate */}
+          {/* Right 5 Columns: Unboxed Feathered Editorial Art Plate */}
           <motion.div
-            initial={prefersReduced ? false : { opacity: 0, scale: 0.96 }}
+            initial={prefersReduced ? false : { opacity: 0.92, scale: 0.985 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.65, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             className="relative flex justify-center lg:col-span-5 lg:justify-end"
           >
             {/* Delicate thin ochre filigree arch behind the illustration */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-4 rounded-t-full border border-[#E8B53E]/30"
+              className="pointer-events-none absolute inset-4 rounded-t-full border border-[#E8B53E]/28"
             />
             <img
               src={`${import.meta.env.BASE_URL}art/hero-katipunan.jpg`}
@@ -142,7 +142,7 @@ export function HeroMasthead() {
         </div>
       </div>
 
-      {/* Scroll-Linked Rotating Circular Archival Seal: tucked cleanly inside mobile Hero margin, overlapping Emerald -> Cream seam on desktop */}
+      {/* Scroll-Linked Rotating Circular Archival Seal */}
       <div className="pointer-events-none absolute right-4 bottom-4 z-30 md:right-12 md:-bottom-16">
         <RotatingArchivalSeal />
       </div>

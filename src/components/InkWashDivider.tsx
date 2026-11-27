@@ -17,7 +17,7 @@ export function InkWashDivider({
     <div
       aria-hidden="true"
       style={{ backgroundColor: fromColor }}
-      className={`relative h-12 w-full overflow-hidden sm:h-16 ${className}`}
+      className={`relative -mt-px -mb-px h-12 w-full overflow-hidden sm:h-16 ${className}`}
     >
       <svg
         viewBox="0 0 1440 72"

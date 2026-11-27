@@ -27,7 +27,7 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen bg-[#F6EFE2] text-[#26211E]">
+      <div className="relative min-h-screen overflow-x-clip bg-[#F6EFE2] text-[#26211E]">
         <a href="#main-heading" className="skip-link">
           Lumaktaw sa Nilalaman
         </a>

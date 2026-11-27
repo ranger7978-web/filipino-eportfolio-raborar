@@ -21,7 +21,7 @@ export function ScoreStamp({ score, status, statusLabel, index }: ScoreStampProp
     <motion.span
       initial={prefersReduced ? false : { scale: 1.12, opacity: 0.7 }}
       whileInView={{ scale: 1, opacity: 1 }}
-      viewport={{ once: true, amount: 0.2 }}
+      viewport={{ once: true, amount: 'some' }}
       transition={{
         type: 'spring',
         stiffness: 360,

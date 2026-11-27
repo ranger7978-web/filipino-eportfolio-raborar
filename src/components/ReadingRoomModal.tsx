@@ -6,12 +6,20 @@ import { PdfCanvasViewer } from './PdfCanvasViewer'
 import { PendingStampGraphic } from './PendingStampGraphic'
 import { ScoreStamp } from './ScoreStamp'
 import { WatercolorBloom } from './WatercolorBloom'
+import { resolvePdfUrl } from '../utils/pdfUrl'
 
 interface ReadingRoomModalProps {
   activeOutput: PortfolioOutput | null
   visibleOutputs: PortfolioOutput[]
   onSelectOutput: (output: PortfolioOutput) => void
   onClose: () => void
+}
+
+interface PdfViewerState {
+  docId: number
+  currentPage: number
+  totalPages: number
+  hasError: boolean
 }
 
 export function ReadingRoomModal({
@@ -22,40 +30,35 @@ export function ReadingRoomModal({
 }: ReadingRoomModalProps) {
   const prefersReduced = useReducedMotion()
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const pressedBackdropRef = useRef(false)
   const [direction, setDirection] = useState<number>(1)
-  const [pageProgress, setPageProgress] = useState<{
-    docId: number
-    current: number
-    total: number
-  }>({
+  const [viewerState, setViewerState] = useState<PdfViewerState>({
     docId: -1,
-    current: 1,
-    total: 1,
+    currentPage: 1,
+    totalPages: 0,
+    hasError: false,
   })
 
-  const currentPage =
-    activeOutput && pageProgress.docId === activeOutput.id
-      ? pageProgress.current
-      : 1
-  const totalPages =
-    activeOutput && pageProgress.docId === activeOutput.id
-      ? pageProgress.total
-      : 1
+  const activeDocId = activeOutput?.id ?? -1
+  const isCurrentDoc = viewerState.docId === activeDocId
+  const currentPage = isCurrentDoc ? viewerState.currentPage : 1
+  const totalPages = isCurrentDoc ? viewerState.totalPages : 0
+  const hasError = isCurrentDoc ? viewerState.hasError : false
 
   const currentIndex = activeOutput
     ? visibleOutputs.findIndex((item) => item.id === activeOutput.id)
     : -1
 
-  const prevOutput =
-    currentIndex > 0 ? visibleOutputs[currentIndex - 1] : null
+  const prevOutput = currentIndex > 0 ? visibleOutputs[currentIndex - 1] : null
   const nextOutput =
     currentIndex >= 0 && currentIndex < visibleOutputs.length - 1
       ? visibleOutputs[currentIndex + 1]
       : null
 
-  const pdfUrl = activeOutput
+  const pdfPath = activeOutput
     ? `${import.meta.env.BASE_URL}docs/${activeOutput.slug}.pdf`
     : ''
+  const resolvedPdfUrl = pdfPath ? resolvePdfUrl(pdfPath) : ''
 
   const closeStage = useCallback(() => {
     const dialog = dialogRef.current
@@ -112,19 +115,61 @@ export function ReadingRoomModal({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [activeOutput, prevOutput, nextOutput, goPrev, goNext])
 
-  const activeDocId = activeOutput?.id ?? -1
-  const handlePageProgress = useCallback(
-    (current: number, total: number) => {
-      setPageProgress((prev) =>
-        prev.docId === activeDocId &&
-        prev.current === current &&
-        prev.total === total
+  const handleLoadSuccess = useCallback(
+    (numPages: number) => {
+      setViewerState({
+        docId: activeDocId,
+        currentPage: 1,
+        totalPages: numPages,
+        hasError: false,
+      })
+    },
+    [activeDocId],
+  )
+
+  const handleLoadError = useCallback(() => {
+    setViewerState({
+      docId: activeDocId,
+      currentPage: 1,
+      totalPages: 0,
+      hasError: true,
+    })
+  }, [activeDocId])
+
+  const handlePageChange = useCallback(
+    (page: number) => {
+      setViewerState((prev) =>
+        prev.docId === activeDocId && prev.currentPage === page
           ? prev
-          : { docId: activeDocId, current, total },
+          : {
+              docId: activeDocId,
+              currentPage: page,
+              totalPages: prev.docId === activeDocId ? prev.totalPages : 0,
+              hasError: false,
+            },
       )
     },
     [activeDocId],
   )
+
+  const handleBackdropPointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    pressedBackdropRef.current = e.target === e.currentTarget
+  }
+
+  const handleBackdropPointerUp = (e: React.PointerEvent<HTMLElement>) => {
+    if (pressedBackdropRef.current && e.target === e.currentTarget) {
+      closeStage()
+    }
+    pressedBackdropRef.current = false
+  }
+
+  const renderPageStatus = () => {
+    if (!activeOutput) return null
+    if (!activeOutput.pdfAvailable) return 'Walang PDF'
+    if (hasError) return 'May sagabal sa preview'
+    if (totalPages <= 0) return 'Inihahanda…'
+    return `Pahina ${currentPage} / ${totalPages}`
+  }
 
   return (
     <dialog
@@ -141,35 +186,40 @@ export function ReadingRoomModal({
     >
       {activeOutput && (
         <div
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              closeStage()
-            }
-          }}
-          className="dark-band fixed inset-0 z-50 flex flex-col bg-[#1B1714]/72 backdrop-blur-md"
+          onPointerDown={handleBackdropPointerDown}
+          onPointerUp={handleBackdropPointerUp}
+          className="dark-band fixed inset-0 z-50 flex flex-col bg-[#1B1714]/75 backdrop-blur-md"
         >
-          {/* Organic Watercolor Bloom Behind PDF Column */}
-          <WatercolorBloom category={activeOutput.category} docKey={activeOutput.id} />
+          {/* Continuously Mounted Watercolor Bloom Behind PDF Column */}
+          <WatercolorBloom category={activeOutput.category} />
 
-          {/* Weightless Floating Top Bar (Transparent, No Box) */}
+          {/* Weightless Floating Top Bar (Transparent, De-Cramped) */}
           <header
-            onClick={(e) => {
-              if (e.target === e.currentTarget) closeStage()
-            }}
+            onPointerDown={handleBackdropPointerDown}
+            onPointerUp={handleBackdropPointerUp}
             className="relative z-10 mx-auto flex w-full max-w-[960px] shrink-0 items-start justify-between gap-4 px-4 pt-4 pb-3 sm:px-6"
           >
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="font-sans text-[11px] font-bold tracking-[0.18em] text-[#E8B53E] uppercase">
+              <p className="flex items-center gap-1.5 font-sans text-[10px] font-bold tracking-[0.11em] whitespace-nowrap uppercase sm:gap-2 sm:text-[11px] sm:tracking-[0.16em]">
+                <span className="shrink-0 text-[#E8B53E]">
                   BLG. {activeOutput.numberLabel}
                 </span>
-                <span aria-hidden="true" className="text-[#FBF7EE]/40">
+                <span aria-hidden="true" className="shrink-0 text-[#FBF7EE]/40">
                   ·
                 </span>
-                <span className="font-sans text-[11px] font-semibold tracking-[0.12em] text-[#FBF7EE]/80 uppercase">
+                <span className="truncate text-[#FBF7EE]/85">
                   {activeOutput.category}
                 </span>
-                <span className="inline-block bg-[#FBF7EE] px-1.5 py-0.5 shadow-sm">
+              </p>
+
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <h1
+                  id="modal-output-title"
+                  className="font-display text-lg leading-snug font-bold text-[#FBF7EE] sm:text-2xl"
+                >
+                  {activeOutput.title}
+                </h1>
+                <span className="inline-flex shrink-0 bg-[#FBF7EE] px-1.5 py-0.5 shadow-sm">
                   <ScoreStamp
                     score={activeOutput.score}
                     status={activeOutput.status}
@@ -179,23 +229,16 @@ export function ReadingRoomModal({
                 </span>
               </div>
 
-              <h1
-                id="modal-output-title"
-                className="font-display mt-1 text-lg leading-snug font-bold text-[#FBF7EE] sm:text-2xl"
-              >
-                {activeOutput.title}
-              </h1>
-
-              <p className="font-serif mt-0.5 hidden truncate text-sm text-[#FBF7EE]/75 md:block">
+              <p className="font-serif mt-1 hidden truncate text-sm text-[#FBF7EE]/78 md:block">
                 {activeOutput.summary}
               </p>
             </div>
 
             {/* Circular Floating Download & Close Controls */}
-            <div className="flex shrink-0 items-center gap-2.5 pt-1">
+            <div className="flex shrink-0 items-center gap-2.5 pt-0.5">
               {activeOutput.pdfAvailable && (
                 <a
-                  href={pdfUrl}
+                  href={resolvedPdfUrl}
                   download={`${activeOutput.slug}.pdf`}
                   aria-label={`I-download ang PDF para sa ${activeOutput.title}`}
                   className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#FBF7EE]/15 text-[#FBF7EE] backdrop-blur-sm transition-colors hover:bg-[#E8B53E] hover:text-[#26211E]"
@@ -218,21 +261,15 @@ export function ReadingRoomModal({
 
           {/* Centered Scrollable PDF Stage */}
           <div
-            onClick={(e) => {
-              if (e.target === e.currentTarget) {
-                closeStage()
-              }
-            }}
-            className="relative z-10 min-h-0 flex-1 overflow-y-auto py-3 pb-24"
+            onPointerDown={handleBackdropPointerDown}
+            onPointerUp={handleBackdropPointerUp}
+            className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain py-3 pb-24"
           >
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={activeOutput.id}
-                onClick={(e) => {
-                  if (e.target === e.currentTarget) {
-                    closeStage()
-                  }
-                }}
+                onPointerDown={handleBackdropPointerDown}
+                onPointerUp={handleBackdropPointerUp}
                 initial={
                   prefersReduced
                     ? { opacity: 1 }
@@ -247,26 +284,25 @@ export function ReadingRoomModal({
                 transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               >
                 {!activeOutput.pdfAvailable ? (
-                  <div className="mx-auto my-8 flex max-w-md flex-col items-center rounded-[2px] bg-[#FBF7EE] p-7 text-center text-[#26211E] shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+                  <div className="mx-auto my-8 flex max-w-md flex-col items-center rounded-[2px] bg-[#FBF7EE] p-7 text-center text-[#26211E] shadow-[0_22px_55px_rgba(0,0,0,0.48)]">
                     <PendingStampGraphic />
                     <h2 className="font-display mt-5 text-xl font-bold text-[#26211E]">
-                      Naipasa sa Guro · Hinihintay ang Digital na Scan
+                      Naipasa sa Guro · Pisikal na Sipi
                     </h2>
-                    <p className="font-serif prose-filipino mt-2 text-sm leading-relaxed text-[#655A50]">
-                      Ang pisikal na sipi ng{' '}
-                      <strong className="text-[#26211E]">{activeOutput.title}</strong>{' '}
-                      ay naipasa na sa guro at ilalakip bilang{' '}
-                      <code className="border border-[#26211E]/20 bg-[#F6EFE2] px-1.5 py-0.5 font-mono text-xs text-[#26211E]">
-                        /docs/{activeOutput.slug}.pdf
-                      </code>{' '}
-                      sa sandaling ma-scan.
+                    <p className="font-serif prose-filipino mt-2.5 text-sm leading-relaxed italic text-[#655A50]">
+                      Ang pisikal na sipi ng gawaing ito ay naipasa na kay G. Jose
+                      Martin P. Bongao at nasa pangangalaga ng guro bilang bahagi ng
+                      talaan para sa Ikalawang Termino.
                     </p>
                   </div>
                 ) : (
                   <PdfCanvasViewer
-                    url={pdfUrl}
+                    url={pdfPath}
                     title={activeOutput.title}
-                    onPageProgress={handlePageProgress}
+                    downloadName={`${activeOutput.slug}.pdf`}
+                    onLoadSuccess={handleLoadSuccess}
+                    onLoadError={handleLoadError}
+                    onPageChange={handlePageChange}
                   />
                 )}
               </motion.div>
@@ -277,7 +313,7 @@ export function ReadingRoomModal({
           <div className="pointer-events-none fixed inset-x-0 bottom-5 z-20 flex justify-center px-4">
             <nav
               aria-label="Paglipat ng dokumento"
-              className="pointer-events-auto inline-flex max-w-full items-center gap-3 rounded-full bg-[#FBF7EE]/92 px-4 py-2 text-[#26211E] shadow-lg backdrop-blur-md sm:gap-5 sm:px-5"
+              className="pointer-events-auto inline-flex max-w-full items-center gap-3 rounded-full bg-[#FBF7EE]/94 px-4 py-2 text-[#26211E] shadow-lg backdrop-blur-md sm:gap-5 sm:px-5"
             >
               <button
                 type="button"
@@ -302,11 +338,9 @@ export function ReadingRoomModal({
 
               <span
                 aria-live="polite"
-                className="border-x border-[#26211E]/15 px-3 font-sans text-[11px] font-semibold whitespace-nowrap text-[#655A50]"
+                className="border-x border-[#26211E]/15 px-3 font-sans text-[11px] font-semibold whitespace-nowrap text-[#655A50] tabular-nums"
               >
-                {activeOutput.pdfAvailable
-                  ? `Pahina ${currentPage} / ${totalPages}`
-                  : 'Walang PDF'}
+                {renderPageStatus()}
               </span>
 
               <button
