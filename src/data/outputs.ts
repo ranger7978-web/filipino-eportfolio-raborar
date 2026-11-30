@@ -178,7 +178,7 @@ export const PORTFOLIO_OUTPUTS: PortfolioOutput[] = [
     status: 'submitted',
     statusLabel: 'Naipasa sa Guro',
     slug: '12-talumpati-annotated-revision',
-    pdfAvailable: false,
+    pdfAvailable: true,
   },
   {
     id: 13,
@@ -298,7 +298,7 @@ export const PORTFOLIO_OUTPUTS: PortfolioOutput[] = [
     status: 'submitted',
     statusLabel: 'Naipasa sa Guro',
     slug: '21-gawain-sa-pagkatuto-1',
-    pdfAvailable: false,
+    pdfAvailable: true,
   },
   {
     id: 22,
@@ -310,7 +310,7 @@ export const PORTFOLIO_OUTPUTS: PortfolioOutput[] = [
     status: 'submitted',
     statusLabel: 'Naipasa sa Guro',
     slug: '22-mga-gawain-sa-ppt',
-    pdfAvailable: false,
+    pdfAvailable: true,
   },
   {
     id: 23,

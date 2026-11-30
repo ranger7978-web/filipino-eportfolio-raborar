@@ -222,10 +222,20 @@ export function ReadingRoomModal({
     swipeStartRef.current = null
   }
 
+  const isUncheckedCopy = Boolean(
+    activeOutput?.pdfAvailable &&
+      !activeOutput.score &&
+      activeOutput.status === 'submitted',
+  )
+
   const desktopPageLabel =
     activeOutput?.pdfAvailable && totalPages > 0 && !hasError
       ? `Pahina ${currentPage} / ${totalPages}`
       : undefined
+
+  const archivalNote = isUncheckedCopy
+    ? 'Sipi ng mag-aaral · Ang minarkahang kopya ay nasa guro'
+    : undefined
 
   const mobilePageStatus = () => {
     if (!activeOutput) return null
@@ -291,7 +301,11 @@ export function ReadingRoomModal({
                 <ScoreStamp
                   score={activeOutput.score}
                   status={activeOutput.status}
-                  statusLabel={activeOutput.statusLabel}
+                  statusLabel={
+                    isUncheckedCopy
+                      ? 'Naipasa sa Guro'
+                      : activeOutput.statusLabel
+                  }
                   index={activeOutput.id}
                   variant="dark-stage"
                 />
@@ -404,6 +418,7 @@ export function ReadingRoomModal({
                     onLoadError={handleLoadError}
                     onPageChange={handlePageChange}
                     pageCounterLabel={desktopPageLabel}
+                    archivalNote={archivalNote}
                   />
                 )}
               </motion.div>

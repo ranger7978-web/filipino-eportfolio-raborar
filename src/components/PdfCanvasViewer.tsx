@@ -177,6 +177,7 @@ interface PdfCanvasViewerProps {
   onLoadError?: () => void
   onPageChange?: (page: number) => void
   pageCounterLabel?: string
+  archivalNote?: string
 }
 
 interface LoadState {
@@ -196,6 +197,7 @@ export function PdfCanvasViewer({
   onLoadError,
   onPageChange,
   pageCounterLabel,
+  archivalNote,
 }: PdfCanvasViewerProps) {
   const resolvedUrl = resolvePdfUrl(url)
   const [loadState, setLoadState] = useState<LoadState>({
@@ -393,13 +395,22 @@ export function PdfCanvasViewer({
           )
         })}
 
-      {isFirstPageRendered && pageCounterLabel && (
-        <p
-          aria-live="polite"
-          className="hidden text-center font-sans text-[11px] font-medium tracking-[0.14em] text-[#FBF7EE]/65 tabular-nums uppercase md:block"
-        >
-          {pageCounterLabel}
-        </p>
+      {isFirstPageRendered && (pageCounterLabel || archivalNote) && (
+        <div className="flex flex-col items-center gap-1 text-center">
+          {pageCounterLabel && (
+            <p
+              aria-live="polite"
+              className="hidden font-sans text-[11px] font-medium tracking-[0.14em] text-[#FBF7EE]/65 tabular-nums uppercase md:block"
+            >
+              {pageCounterLabel}
+            </p>
+          )}
+          {archivalNote && (
+            <p className="font-sans text-[11px] tracking-wide text-[#FBF7EE]/60">
+              {archivalNote}
+            </p>
+          )}
+        </div>
       )}
     </div>
   )

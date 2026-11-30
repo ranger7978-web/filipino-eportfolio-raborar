@@ -21,7 +21,7 @@ TALAAN NG MGA NAKALAKIP NA PDF (/public/docs/)
 --- MGA SANAYSAY AT TALUMPATI (4) ---
 10-lakbay-sanaysay-barangay-buray.pdf
 11-larawang-sanaysay-dumaguete.pdf
-12-talumpati-annotated-revision.pdf  (Naipasa sa Guro; hinihintay ang scan)
+12-talumpati-annotated-revision.pdf  (Sipi ng mag-aaral — Naipasa sa Guro)
 13-replektibong-sanaysay.pdf
 
 --- PAGSUSULIT AT GAWAIN (11) ---
@@ -32,7 +32,7 @@ TALAAN NG MGA NAKALAKIP NA PDF (/public/docs/)
 18-maikling-pagsusulit-1-kahulugan-ng-pagsulat.pdf
 19-seatwork-nov-23.pdf
 20-pitong-elemento-yellow-pad.pdf
-21-gawain-sa-pagkatuto-1.pdf         (Naipasa sa Guro; hinihintay ang scan)
-22-mga-gawain-sa-ppt.pdf             (Naipasa sa Guro; hinihintay ang scan)
+21-gawain-sa-pagkatuto-1.pdf         (Sipi ng mag-aaral — Naipasa sa Guro)
+22-mga-gawain-sa-ppt.pdf             (Sipi ng mag-aaral — Naipasa sa Guro)
 23-maikling-pagsusulit-3-adyenda-at-katitikan.pdf
 24-maikling-pagsusulit-oct-12.pdf
